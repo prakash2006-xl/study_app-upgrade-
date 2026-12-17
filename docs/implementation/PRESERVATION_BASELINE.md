@@ -1,7 +1,7 @@
 # Preservation Baseline — Study Mastery
 
 **Updated:** 2026-12-17  
-**Execution Status:** Phase 2 Local Metadata & Knowledge Manifest Engine Complete (`VERIFIED`, ready for Phase 3 upon approval)
+**Execution Status:** Phase 3 Document Intelligence & Import Engine Complete (`VERIFIED`, ready for Phase 4 upon approval)
 
 ---
 
@@ -9,13 +9,11 @@
 
 - **Repository Path:** `/home/prakash/main/studyapp`
 - **Branch:** `main` tracking `origin` (`https://github.com/prakash2006-xl/study_app-upgrade-.git`)
-- **Rollback Checkpoints:** `0b16a19` (Phase 0 + Pre-Directive Upgrades), `404394a` (Phase 1 SQLite v5 & Build Stabilization)
-- **Phase 2 Changes (Ready to Commit Upon Verification):**
-  - `FilesystemService`: portable `manifest.json` path, relative-reference sanitizer (`toRelativePath`, `isSafeRelativePath`, `resolveRelativePath`), and streaming `computeFileSha256`
-  - `DocumentRepository`: backward-compatible v5 metadata fields (`fileType`, `contentHash`, `relativePath`, `pageCount`, `extractionStatus`, `indexingStatus`, `updatedAt`) with column-aware `insertDocument` supporting both v4 and v5 schemas
-  - Core Metadata & Manifest Engine (`lib/core/metadata/*`): `metadata_models.dart`, `metadata_repository.dart`, `knowledge_manifest_service.dart`, `metadata_service.dart`
-  - Library Integration & Inspector UI (`document_provider.dart`, `library_screen.dart`, `metadata_inspector_sheet.dart`)
-  - Verification suite (`test/metadata_manifest_test.dart`)
+- **Rollback Checkpoints:** `0b16a19` (Phase 0), `404394a` (Phase 1), `d12d17b` (Phase 2)
+- **Phase 3 Changes (Ready to Commit Upon Verification):**
+  - Document Intelligence & Ingestion Engine (`lib/core/ingestion/*`): `ingestion_models.dart`, `ocr_engine.dart`, `format_extractors.dart`, `content_chunker.dart`, `content_classifier.dart`, `document_ingestion_service.dart`
+  - Library Integration & Processing/Search UI (`document_provider.dart`, `metadata_inspector_sheet.dart`)
+  - Phase 3 verification suite (`test/document_ingestion_test.dart`)
 
 ---
 
@@ -32,11 +30,11 @@
 
 ---
 
-## 3. Verified Phase 2 Build & Test Results
+## 3. Verified Phase 3 Build & Test Results
 
-- **`flutter analyze --no-fatal-infos --no-fatal-warnings`:** Exit `0` (`0` errors; `166` info/warning lints).
-- **`flutter test` (Full Suite):** **`25 / 25` passed (`0` failures)** across `upgrades_test.dart` (`8/8`), `database_migration_test.dart` (`1/1`), `family_insights_test.dart` (`13/13`), `widget_test.dart` (`1/1`), and `metadata_manifest_test.dart` (`2/2`).
-- **`flutter build apk --debug`:** Exit `0` -> `apps/client/build/app/outputs/flutter-apk/app-debug.apk`.
+- **`flutter analyze --no-fatal-infos --no-fatal-warnings`:** Exit `0` (`0` errors; `171` info/warning lints).
+- **`flutter test` (Full Suite):** **`28 / 28` passed (`0` failures)** across `upgrades_test.dart` (`8/8`), `database_migration_test.dart` (`1/1`), `family_insights_test.dart` (`13/13`), `widget_test.dart` (`1/1`), `metadata_manifest_test.dart` (`2/2`), and `document_ingestion_test.dart` (`3/3`).
+- **`flutter build apk --debug`:** Exit `0` -> `apps/client/build/app/outputs/flutter-apk/app-debug.apk` (`28.6s`).
 
 ---
 

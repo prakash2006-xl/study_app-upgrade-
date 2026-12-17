@@ -1,7 +1,7 @@
 # Implementation Status — Study Mastery
 
 **Last Updated:** 2026-12-17  
-**Current Branch:** `main` (`404394a` Phase 1 + Phase 2 in working tree)
+**Current Branch:** `main` (`d12d17b` Phase 2 + Phase 3 in working tree)
 
 ---
 
@@ -9,12 +9,12 @@
 
 | Phase | Name | Status | Notes |
 |---|---|---|---|
-| **Pre-Directive** | User-Requested Immediate Upgrades (Multi-file/folder import, Spotify Connect, 14 Brushes & Color Mixer) | **COMPLETED & VERIFIED** | `8/8` tests pass in `test/upgrades_test.dart`; Android APK build verified (`app-debug.apk`). |
-| **Phase 0** | Repository Audit & Preservation Baseline | **COMPLETED & VERIFIED** | All 8 docs under `docs/implementation/` created and baseline committed at `0b16a19`. |
-| **Phase 1** | Foundation & Database Evolution (SQLite v5, backups, pre-existing test fixes, secret cleanup) | **COMPLETED & VERIFIED** | Committed & pushed at `404394a` on `origin/main`. |
-| **Phase 2** | Local Metadata & Knowledge Manifest Engine | **COMPLETED & VERIFIED** | Implemented `MetadataRepository`, `KnowledgeManifestService` (`manifest.json` v1, atomic write/recovery, approval-gated import), `MetadataService`, `DocumentRepository`/`FilesystemService` metadata helpers, Library inspector UI (`metadata_inspector_sheet.dart`), **`25/25` `flutter test` pass**, `0` analyzer errors, `app-debug.apk` built. **Awaiting user approval to start Phase 3.** |
-| **Phase 3** | Document Intelligence & Import Engine (hashing, extractors, chunking, classification) | **NOT STARTED** | Depends on Phases 1–2 (awaiting approval to begin) |
-| **Phase 4** | Complete Local RAG & Knowledge Retrieval Engine | **NOT STARTED** | Depends on Phases 1–3 |
+| **Pre-Directive** | User-Requested Immediate Upgrades (Multi-file/folder import, Spotify Connect, 14 Brushes & Color Mixer) | **COMPLETED & VERIFIED** | `8/8` tests pass in `test/upgrades_test.dart`; Android APK build verified. |
+| **Phase 0** | Repository Audit & Preservation Baseline | **COMPLETED & VERIFIED** | Baseline committed at `0b16a19`. |
+| **Phase 1** | Foundation & Database Evolution (SQLite v5, backups, pre-existing test fixes, secret cleanup) | **COMPLETED & VERIFIED** | Committed & pushed at `404394a`. |
+| **Phase 2** | Local Metadata & Knowledge Manifest Engine | **COMPLETED & VERIFIED** | Committed & pushed at `d12d17b`. |
+| **Phase 3** | Document Intelligence & Import Engine (validation, batched PDF/DOCX/PPTX/TXT/OCR extraction, FTS5 indexing, content classification) | **COMPLETED & VERIFIED** | Implemented `lib/core/ingestion/*`, `DocumentIngestionService`, Library UI integration (`metadata_inspector_sheet.dart`), **`28/28` `flutter test` pass**, `0` analyzer errors, `app-debug.apk` built (`28.6s`). **Awaiting user approval to commit & start Phase 4.** |
+| **Phase 4** | Complete Local RAG & Knowledge Retrieval Engine | **NOT STARTED** | Depends on Phases 1–3 (awaiting approval to begin) |
 | **Phase 5** | Hybrid AI Gateway & Model Router | **NOT STARTED** | Depends on Phase 4 |
 | **Phase 6** | Local Model Runtime & Component Marketplace | **NOT STARTED** | Depends on Phase 5 + Android device/NDK eval |
 | **Phase 7** | Functional Local AI Study Tutor | **NOT STARTED** | Depends on Phases 4–6 |

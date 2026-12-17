@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/filesystem/filesystem_service.dart';
+import '../../../core/ingestion/document_ingestion_service.dart';
+import '../../../core/ingestion/ingestion_models.dart';
 import '../../../core/metadata/metadata_models.dart';
 import '../../../core/metadata/metadata_service.dart';
 import '../application/document_provider.dart';
@@ -40,6 +42,8 @@ class _LibraryMetadataSheetState extends ConsumerState<_LibraryMetadataSheet> {
   String? _statusMessage;
   ManifestSyncReport? _syncReport;
   List<DocumentMetadataBundle> _results = const [];
+  List<OfflineSearchHit> _contentHits = const [];
+  List<IngestionJobRecord> _jobs = const [];
   List<DuplicateDocumentGroup> _duplicates = const [];
   List<StaleDocumentFinding> _stale = const [];
 
@@ -59,14 +63,21 @@ class _LibraryMetadataSheetState extends ConsumerState<_LibraryMetadataSheet> {
     setState(() => _loading = true);
     try {
       final service = await ref.read(metadataServiceProvider.future);
+      final ingestion = await ref.read(documentIngestionServiceProvider.future);
       final sync = await service.checkManifestSync();
       final results = await service.searchMetadata(_searchController.text);
+      final contentHits = _searchController.text.trim().isNotEmpty
+          ? await ingestion.searchOffline(_searchController.text)
+          : const <OfflineSearchHit>[];
+      final jobs = await ingestion.getAllJobs();
       final duplicates = await service.detectDuplicates();
       final stale = await service.detectStaleMetadata();
       if (!mounted) return;
       setState(() {
         _syncReport = sync;
         _results = results;
+        _contentHits = contentHits;
+        _jobs = jobs;
         _duplicates = duplicates;
         _stale = stale;
         _loading = false;
@@ -96,6 +107,27 @@ class _LibraryMetadataSheetState extends ConsumerState<_LibraryMetadataSheet> {
       if (!mounted) return;
       setState(() {
         _statusMessage = 'Manifest rebuild failed: $e';
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _processPending() async {
+    setState(() => _loading = true);
+    try {
+      final ingestion = await ref.read(documentIngestionServiceProvider.future);
+      final processed = await ingestion.reindexAllPending();
+      await _refresh();
+      if (!mounted) return;
+      setState(() {
+        _statusMessage = processed > 0
+            ? 'Processed and indexed $processed pending document(s).'
+            : 'All imported documents are already extracted and indexed.';
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _statusMessage = 'Batch processing failed: $e';
         _loading = false;
       });
     }
@@ -260,6 +292,7 @@ class _LibraryMetadataSheetState extends ConsumerState<_LibraryMetadataSheet> {
                         children: [
                           Text('DB Docs: ${_syncReport!.databaseDocumentCount}'),
                           Text('Topics: ${_syncReport!.databaseTopicCount}'),
+                          Text('Jobs: ${_jobs.length}'),
                           Text('Duplicates: ${_duplicates.length}'),
                           Text('Stale: ${_stale.length}'),
                         ],
@@ -273,6 +306,11 @@ class _LibraryMetadataSheetState extends ConsumerState<_LibraryMetadataSheet> {
                             onPressed: _loading ? null : _rebuildManifest,
                             icon: const Icon(Icons.sync, size: 18),
                             label: const Text('Rebuild Manifest'),
+                          ),
+                          FilledButton.tonalIcon(
+                            onPressed: _loading ? null : _processPending,
+                            icon: const Icon(Icons.auto_stories_outlined, size: 18),
+                            label: const Text('Process Pending'),
                           ),
                           OutlinedButton.icon(
                             onPressed: _loading ? null : _pickAndImportManifest,
@@ -317,34 +355,63 @@ class _LibraryMetadataSheetState extends ConsumerState<_LibraryMetadataSheet> {
             Expanded(
               child: _loading
                   ? const Center(child: CircularProgressIndicator())
-                  : _results.isEmpty
-                      ? const Center(child: Text('No matching document metadata found.'))
-                      : ListView.separated(
-                          itemCount: _results.length,
-                          separatorBuilder: (_, _) => const Divider(height: 1),
-                          itemBuilder: (context, index) {
-                            final bundle = _results[index];
-                            final topicsText = bundle.topics.isEmpty
-                                ? 'Unassigned'
-                                : bundle.topics
-                                    .map((t) => '${t.subject?.name ?? "Study"} > ${t.topic.name}')
-                                    .join(', ');
-                            return ListTile(
-                              title: Text(
-                                bundle.document.title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                  : _results.isEmpty && _contentHits.isEmpty
+                      ? const Center(child: Text('No matching document metadata or passages found.'))
+                      : ListView(
+                          children: [
+                            if (_contentHits.isNotEmpty) ...[
+                              Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 4),
+                                child: Text(
+                                  'Offline Passage Matches (${_contentHits.length})',
+                                  style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+                                ),
                               ),
-                              subtitle: Text(
-                                '$topicsText • Cloud AI: ${bundle.permissions.allowCloudAi ? "Allowed" : "Blocked"}',
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
+                              ..._contentHits.map(
+                                (hit) => ListTile(
+                                  dense: true,
+                                  leading: const Icon(Icons.format_quote, size: 20),
+                                  title: Text(
+                                    '${hit.documentTitle} • p.${hit.pageNumber}${hit.heading != null ? " (${hit.heading})" : ""}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  subtitle: Text(
+                                    hit.snippet,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  onTap: () => showDocumentMetadataSheet(context, hit.documentId)
+                                      .then((_) => _refresh()),
+                                ),
                               ),
-                              trailing: const Icon(Icons.chevron_right),
-                              onTap: () => showDocumentMetadataSheet(context, bundle.document.id)
-                                  .then((_) => _refresh()),
-                            );
-                          },
+                              const Divider(),
+                            ],
+                            ..._results.map((bundle) {
+                              final topicsText = bundle.topics.isEmpty
+                                  ? 'Unassigned'
+                                  : bundle.topics
+                                      .map((t) => '${t.subject?.name ?? "Study"} > ${t.topic.name}')
+                                      .join(', ');
+                              final needsReview =
+                                  bundle.latestClassification?.status == 'pending_review';
+                              return ListTile(
+                                title: Text(
+                                  bundle.document.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                subtitle: Text(
+                                  '$topicsText • ${bundle.document.indexingStatus}${needsReview ? " (Needs Review)" : ""} • Cloud AI: ${bundle.permissions.allowCloudAi ? "Allowed" : "Blocked"}',
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                trailing: const Icon(Icons.chevron_right),
+                                onTap: () => showDocumentMetadataSheet(context, bundle.document.id)
+                                    .then((_) => _refresh()),
+                              );
+                            }),
+                          ],
                         ),
             ),
           ],
@@ -364,6 +431,9 @@ class _DocumentMetadataSheet extends ConsumerStatefulWidget {
 
 class _DocumentMetadataSheetState extends ConsumerState<_DocumentMetadataSheet> {
   DocumentMetadataBundle? _bundle;
+  IngestionJobRecord? _latestJob;
+  int _chunkCount = 0;
+  String? _ingestionNotice;
   bool _loading = true;
   final TextEditingController _subjectController = TextEditingController();
   final TextEditingController _unitController = TextEditingController();
@@ -386,12 +456,47 @@ class _DocumentMetadataSheetState extends ConsumerState<_DocumentMetadataSheet> 
   Future<void> _load() async {
     setState(() => _loading = true);
     final service = await ref.read(metadataServiceProvider.future);
+    final ingestion = await ref.read(documentIngestionServiceProvider.future);
     final bundle = await service.inspectDocument(widget.documentId);
+    final job = await ingestion.getLatestJobForDocument(widget.documentId);
+    final chunks = await ingestion.getChunksForDocument(widget.documentId);
     if (!mounted) return;
     setState(() {
       _bundle = bundle;
+      _latestJob = job;
+      _chunkCount = chunks.length;
       _loading = false;
     });
+  }
+
+  Future<void> _reindexDocument() async {
+    final doc = _bundle?.document;
+    if (doc == null) return;
+    setState(() => _loading = true);
+    final ingestion = await ref.read(documentIngestionServiceProvider.future);
+    final outcome = await ingestion.ingestDocument(
+      doc,
+      folderNameHint: _bundle?.folderName,
+    );
+    await _load();
+    if (!mounted) return;
+    setState(() {
+      _ingestionNotice = outcome.success
+          ? 'Indexed ${outcome.pagesProcessed} page(s), ${outcome.chunksCreated} chunk(s).${outcome.warnings.isNotEmpty ? " ${outcome.warnings.first}" : ""}'
+          : 'Ingestion failed: ${outcome.error}';
+    });
+  }
+
+  Future<void> _confirmSuggestedTopics() async {
+    final bundle = _bundle;
+    if (bundle == null || bundle.topics.isEmpty) return;
+    final service = await ref.read(metadataServiceProvider.future);
+    await service.repository.confirmOrCorrectDocumentTopics(
+      documentId: widget.documentId,
+      topicIds: bundle.topics.map((t) => t.topic.id).toList(),
+    );
+    await service.exportManifestSnapshot();
+    await _load();
   }
 
   Future<void> _assignTopic() async {
@@ -478,8 +583,38 @@ class _DocumentMetadataSheetState extends ConsumerState<_DocumentMetadataSheet> 
                         overflow: TextOverflow.ellipsis,
                       ),
                       Text(
-                        'Versions: ${_bundle!.versions.length} • Extraction: ${_bundle!.document.extractionStatus}',
+                        'Versions: ${_bundle!.versions.length} • Extraction: ${_bundle!.document.extractionStatus} • Index: ${_bundle!.document.indexingStatus} ($_chunkCount chunks)',
                         style: theme.textTheme.bodySmall,
+                      ),
+                      if (_latestJob != null)
+                        Text(
+                          'Last Job: ${_latestJob!.state} (${(_latestJob!.progress * 100).round()}%)',
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      if (_ingestionNotice != null) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          _ingestionNotice!,
+                          style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.primary),
+                        ),
+                      ],
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          FilledButton.tonalIcon(
+                            onPressed: _reindexDocument,
+                            icon: const Icon(Icons.auto_stories_outlined, size: 18),
+                            label: const Text('Re-Index & Classify'),
+                          ),
+                          if (_bundle!.topics.any((t) => !t.link.isUserConfirmed))
+                            OutlinedButton.icon(
+                              onPressed: _confirmSuggestedTopics,
+                              icon: const Icon(Icons.verified_outlined, size: 18),
+                              label: const Text('Confirm Suggested Topics'),
+                            ),
+                        ],
                       ),
                       const Divider(height: 24),
                       Text('Topics & Classification', style: theme.textTheme.titleSmall),

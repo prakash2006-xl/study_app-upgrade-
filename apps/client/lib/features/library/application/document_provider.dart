@@ -8,6 +8,7 @@ import 'package:uuid/uuid.dart';
 import '../../../core/api/ai_gateway_service.dart';
 import '../../../core/database/document_repository.dart';
 import '../../../core/filesystem/filesystem_service.dart';
+import '../../../core/ingestion/document_ingestion_service.dart';
 import '../../../core/metadata/metadata_service.dart';
 
 const Set<String> kSupportedLibraryExtensions = {
@@ -90,14 +91,23 @@ class DocumentNotifier extends AsyncNotifier<List<Document>> {
     bool syncManifestSnapshot = false,
   }) async {
     try {
-      final metadataService = await ref.read(metadataServiceProvider.future);
-      await metadataService.registerImportedDocument(
+      final ingestionService = await ref.read(documentIngestionServiceProvider.future);
+      await ingestionService.ingestDocument(
         document,
         folderNameHint: folderNameHint,
-        syncManifestSnapshot: syncManifestSnapshot,
+        syncManifest: syncManifestSnapshot,
       );
     } catch (e) {
-      debugPrint('Metadata registration skipped/deferred for ${document.title}: $e');
+      try {
+        final metadataService = await ref.read(metadataServiceProvider.future);
+        await metadataService.registerImportedDocument(
+          document,
+          folderNameHint: folderNameHint,
+          syncManifestSnapshot: syncManifestSnapshot,
+        );
+      } catch (metaErr) {
+        debugPrint('Metadata/ingestion skipped for ${document.title}: $metaErr ($e)');
+      }
     }
   }
 
