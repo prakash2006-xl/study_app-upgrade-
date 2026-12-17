@@ -5,6 +5,9 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../../../core/api/ai_gateway_service.dart';
+import '../../../../core/rag/local_rag_engine.dart';
+import '../../../../core/rag/rag_mode_bar.dart';
+import '../../../../core/rag/rag_models.dart';
 
 class GlobalAiChat extends ConsumerStatefulWidget {
   final String? documentId; // Nullable if general chat
@@ -20,6 +23,7 @@ class _GlobalAiChatState extends ConsumerState<GlobalAiChat> {
   final TextEditingController _chatController = TextEditingController();
   final List<Map<String, String>> _messages = [];
   bool _isTyping = false;
+  RagAnswerMode _ragMode = RagAnswerMode.myMaterials;
   
   late AudioRecorder _audioRecorder;
   late AudioPlayer _audioPlayer;
@@ -51,9 +55,27 @@ class _GlobalAiChatState extends ConsumerState<GlobalAiChat> {
     });
     _chatController.clear();
 
-    final response = widget.documentId != null 
-        ? await _aiService.askDocument(widget.documentId!, query)
-        : "I'm currently a document AI. Open a Serious Study session to ask specific questions, or chat generally (not yet implemented)!"; // Fallback if no doc
+    String response;
+    try {
+      final ragEngine = await ref.read(localRagEngineProvider.future);
+      final ragResult = await ragEngine.answerQuestion(
+        query: query,
+        mode: _ragMode,
+        documentId: widget.documentId,
+        allowExternalResearch: _ragMode == RagAnswerMode.research && widget.documentId != null,
+        generator: (_ragMode == RagAnswerMode.research && widget.documentId != null)
+            ? ({required query, required mode, required promptEnvelope, required context}) =>
+                _aiService.askDocument(widget.documentId!, query)
+            : null,
+      );
+      response = ragResult.formattedAnswer;
+    } catch (e) {
+      if (widget.documentId != null) {
+        response = await _aiService.askDocument(widget.documentId!, query);
+      } else {
+        response = 'Offline study search encountered an error: $e';
+      }
+    }
 
     if (mounted) {
       setState(() {
@@ -141,6 +163,10 @@ class _GlobalAiChatState extends ConsumerState<GlobalAiChat> {
                 ],
               ),
             ),
+          ),
+          RagModeBar(
+            selectedMode: _ragMode,
+            onModeChanged: (mode) => setState(() => _ragMode = mode),
           ),
           Expanded(
             child: ListView.builder(

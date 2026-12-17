@@ -1,7 +1,7 @@
 # Implementation Status — Study Mastery
 
 **Last Updated:** 2026-12-17  
-**Current Branch:** `main` (`d12d17b` Phase 2 + Phase 3 in working tree)
+**Current Branch:** `main` (`162a872` Phase 3 + Phase 4 in working tree)
 
 ---
 
@@ -13,9 +13,9 @@
 | **Phase 0** | Repository Audit & Preservation Baseline | **COMPLETED & VERIFIED** | Baseline committed at `0b16a19`. |
 | **Phase 1** | Foundation & Database Evolution (SQLite v5, backups, pre-existing test fixes, secret cleanup) | **COMPLETED & VERIFIED** | Committed & pushed at `404394a`. |
 | **Phase 2** | Local Metadata & Knowledge Manifest Engine | **COMPLETED & VERIFIED** | Committed & pushed at `d12d17b`. |
-| **Phase 3** | Document Intelligence & Import Engine (validation, batched PDF/DOCX/PPTX/TXT/OCR extraction, FTS5 indexing, content classification) | **COMPLETED & VERIFIED** | Implemented `lib/core/ingestion/*`, `DocumentIngestionService`, Library UI integration (`metadata_inspector_sheet.dart`), **`28/28` `flutter test` pass**, `0` analyzer errors, `app-debug.apk` built (`28.6s`). **Awaiting user approval to commit & start Phase 4.** |
-| **Phase 4** | Complete Local RAG & Knowledge Retrieval Engine | **NOT STARTED** | Depends on Phases 1–3 (awaiting approval to begin) |
-| **Phase 5** | Hybrid AI Gateway & Model Router | **NOT STARTED** | Depends on Phase 4 |
+| **Phase 3** | Document Intelligence & Import Engine (validation, batched PDF/DOCX/PPTX/TXT/OCR extraction, FTS5 indexing, content classification) | **COMPLETED & VERIFIED** | Committed & pushed at `162a872`. |
+| **Phase 4** | Complete Local RAG & Knowledge Retrieval Engine | **COMPLETED & VERIFIED** | Implemented `lib/core/rag/*` (`PromptInjectionGuard`, `HybridRetriever`, `LocalRagEngine`, `RagModeBar`), wired into `GlobalAiChat` & `SeriousStudyScreen`, **`31/31` `flutter test` pass**, `0` analyzer errors, `app-debug.apk` built (`42.3s`). **Awaiting user approval to commit & start Phase 5.** |
+| **Phase 5** | Hybrid AI Gateway & Model Router | **NOT STARTED** | Depends on Phase 4 (awaiting approval to begin) |
 | **Phase 6** | Local Model Runtime & Component Marketplace | **NOT STARTED** | Depends on Phase 5 + Android device/NDK eval |
 | **Phase 7** | Functional Local AI Study Tutor | **NOT STARTED** | Depends on Phases 4–6 |
 | **Phase 8** | Learning OS Modules (Exam, Quiz, Flashcards, Planner, Workspace) | **NOT STARTED** | Depends on Phases 1–7 |

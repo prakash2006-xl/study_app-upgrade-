@@ -12,6 +12,9 @@ import 'dart:math';
 
 import '../../../core/api/ai_gateway_service.dart';
 import '../../../core/pdf/local_pdf_export_service.dart';
+import '../../../core/rag/local_rag_engine.dart';
+import '../../../core/rag/rag_mode_bar.dart';
+import '../../../core/rag/rag_models.dart';
 import '../application/annotation_provider.dart';
 import '../../../core/database/annotation_repository.dart';
 import '../../../shared/drawing/color_mixer_sheet.dart';
@@ -88,6 +91,7 @@ class _SeriousStudyScreenState extends ConsumerState<SeriousStudyScreen> {
   final TextEditingController _chatController = TextEditingController();
   final List<Map<String, String>> _messages = [];
   bool _isTyping = false;
+  RagAnswerMode _ragMode = RagAnswerMode.myMaterials;
   
   late String _currentDocumentId; 
   
@@ -254,7 +258,23 @@ class _SeriousStudyScreenState extends ConsumerState<SeriousStudyScreen> {
     });
     _chatController.clear();
 
-    final response = await _aiService.askDocument(_currentDocumentId, query);
+    String response;
+    try {
+      final ragEngine = await ref.read(localRagEngineProvider.future);
+      final ragResult = await ragEngine.answerQuestion(
+        query: query,
+        mode: _ragMode,
+        documentId: _currentDocumentId,
+        allowExternalResearch: _ragMode == RagAnswerMode.research,
+        generator: _ragMode == RagAnswerMode.research
+            ? ({required query, required mode, required promptEnvelope, required context}) =>
+                _aiService.askDocument(_currentDocumentId, query)
+            : null,
+      );
+      response = ragResult.formattedAnswer;
+    } catch (_) {
+      response = await _aiService.askDocument(_currentDocumentId, query);
+    }
 
     if (mounted) {
       setState(() {
@@ -491,6 +511,10 @@ class _SeriousStudyScreenState extends ConsumerState<SeriousStudyScreen> {
                   style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                 ),
               ),
+            ),
+            RagModeBar(
+              selectedMode: _ragMode,
+              onModeChanged: (mode) => setState(() => _ragMode = mode),
             ),
             Expanded(
               child: ListView.builder(
