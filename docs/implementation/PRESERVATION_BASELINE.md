@@ -1,7 +1,7 @@
 # Preservation Baseline — Study Mastery
 
 **Updated:** 2026-12-17  
-**Execution Status:** Phase 8 Learning OS Modules (`VERIFIED`, ready for Phase 9 upon approval)
+**Execution Status:** Phase 9 Student Intelligence OS (`VERIFIED`, ready for Phase 10 upon approval)
 
 ---
 
@@ -9,11 +9,11 @@
 
 - **Repository Path:** `/home/prakash/main/studyapp`
 - **Branch:** `main` tracking `origin` (`https://github.com/prakash2006-xl/study_app-upgrade-.git`)
-- **Rollback Checkpoints:** `0b16a19` (Phase 0), `404394a` (Phase 1), `d12d17b` (Phase 2), `162a872` (Phase 3), `c647f98` (Phase 4), `39b941f` (Phase 5), `31b079b` (Phase 6), `01b0f7e` (Phase 7)
-- **Phase 8 Changes (Ready to Commit Upon Verification):**
-  - Offline Learning OS Engines (`lib/core/learning_os/*`): `exam_engine_service.dart`, `quiz_engine_service.dart`, `flashcard_engine_service.dart`, `revision_planner_service.dart`, `knowledge_workspace_service.dart`
-  - Learning OS Hub & Navigation: `learning_os_screen.dart` (`/learning_os` route), `app_router.dart`, `library_screen.dart`, `settings_screen.dart`
-  - Phase 8 verification suite (`test/learning_os_test.dart`)
+- **Rollback Checkpoints:** `0b16a19` (Phase 0), `404394a` (Phase 1), `d12d17b` (Phase 2), `162a872` (Phase 3), `c647f98` (Phase 4), `39b941f` (Phase 5), `31b079b` (Phase 6), `01b0f7e` (Phase 7), `73bc700` (Phase 8)
+- **Phase 9 Changes (Ready to Commit Upon Verification):**
+  - Real-Data Student Intelligence (`lib/core/intelligence/*`): `student_intelligence_models.dart`, `student_intelligence_service.dart`
+  - Analytics & Dashboard Fixes: `analytics_screen.dart` (Student Intelligence & Exam Readiness panel), `summary_cards.dart` (real study time in `ClockCard` replacing `'3h 24m'`)
+  - Phase 9 verification suite (`test/student_intelligence_test.dart`)
 
 ---
 
@@ -30,11 +30,11 @@
 
 ---
 
-## 3. Verified Phase 8 Build & Test Results
+## 3. Verified Phase 9 Build & Test Results
 
-- **`flutter analyze --no-fatal-infos --no-fatal-warnings`:** Exit `0` (`0` errors; `187` info/warning lints).
-- **`flutter test` (Full Suite):** **`41 / 41` passed (`0` failures)** across all 11 test files (`upgrades_test.dart`, `database_migration_test.dart`, `family_insights_test.dart`, `widget_test.dart`, `metadata_manifest_test.dart`, `document_ingestion_test.dart`, `rag_engine_test.dart`, `ai_gateway_test.dart`, `model_marketplace_test.dart`, `local_tutor_test.dart`, `learning_os_test.dart`).
-- **`flutter build apk --debug`:** Exit `0` -> `apps/client/build/app/outputs/flutter-apk/app-debug.apk` (`27.3s`).
+- **`flutter analyze --no-fatal-infos --no-fatal-warnings`:** Exit `0` (`0` errors; `189` info/warning lints).
+- **`flutter test` (Full Suite):** **`44 / 44` passed (`0` failures)** across all 12 test files (`upgrades_test.dart`, `database_migration_test.dart`, `family_insights_test.dart`, `widget_test.dart`, `metadata_manifest_test.dart`, `document_ingestion_test.dart`, `rag_engine_test.dart`, `ai_gateway_test.dart`, `model_marketplace_test.dart`, `local_tutor_test.dart`, `learning_os_test.dart`, `student_intelligence_test.dart`).
+- **`flutter build apk --debug`:** Exit `0` -> `apps/client/build/app/outputs/flutter-apk/app-debug.apk` (`26.1s`).
 
 ---
 

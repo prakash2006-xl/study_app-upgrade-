@@ -80,7 +80,7 @@ class SummaryCardsRow extends ConsumerWidget {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 24.0),
         children: [
-          const SizedBox(width: 580, child: ClockCard()),
+          SizedBox(width: 580, child: ClockCard(studyTimeTodayLabel: studyTimeStr)),
           const SizedBox(width: 16),
           SizedBox(width: 300, child: StatsCard(title: 'Tasks Today', value: '$completedToday / $tasksToday', subtitle: taskProgressStr, icon: Icons.task_alt, color: Colors.green, progress: taskProgress)),
           const SizedBox(width: 16),
@@ -96,7 +96,8 @@ class SummaryCardsRow extends ConsumerWidget {
 }
 
 class ClockCard extends StatefulWidget {
-  const ClockCard({super.key});
+  final String studyTimeTodayLabel;
+  const ClockCard({super.key, this.studyTimeTodayLabel = '0m'});
 
   @override
   State<ClockCard> createState() => _ClockCardState();
@@ -207,7 +208,7 @@ class _ClockCardState extends State<ClockCard> {
                         Icon(Icons.schedule, size: 14, color: Theme.of(context).colorScheme.primary),
                         const SizedBox(width: 4),
                         Text(
-                          'Study Time Today 3h 24m',
+                          'Study Time Today ${widget.studyTimeTodayLabel}',
                           style: TextStyle(fontSize: 10, color: Theme.of(context).colorScheme.primary),
                         ),
                       ],

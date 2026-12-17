@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/intelligence/student_intelligence_models.dart';
+import '../../../core/intelligence/student_intelligence_service.dart';
 import '../../dashboard/application/dashboard_provider.dart';
 import '../../tasks/application/task_provider.dart';
 import 'package:intl/intl.dart';
@@ -203,6 +205,8 @@ class AnalyticsScreen extends ConsumerWidget {
                 ),
               ],
             ),
+            const SizedBox(height: 32),
+            _StudentIntelligenceSection(),
           ],
         ),
       ),
@@ -295,6 +299,142 @@ class _AppActiveTimeCardState extends State<AppActiveTimeCard> {
           ),
         );
       }
+    );
+  }
+}
+
+class _StudentIntelligenceSection extends ConsumerWidget {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final snapshotAsync = ref.watch(studentIntelligenceSnapshotProvider);
+    final theme = Theme.of(context);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text(
+              'Student Intelligence & Exam Readiness',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            ),
+            IconButton(
+              tooltip: 'Refresh Analytics',
+              icon: const Icon(Icons.refresh),
+              onPressed: () => ref.invalidate(studentIntelligenceSnapshotProvider),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        snapshotAsync.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (e, _) => Text('Unable to load learning analytics: $e'),
+          data: (snap) {
+            final r = snap.readiness;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              r.hasSufficientData
+                                  ? 'Estimated Readiness: ${(r.pointEstimate * 100).round()}% '
+                                      '(${(r.lowerBound * 100).round()}%–${(r.upperBound * 100).round()}%)'
+                                  : 'Readiness: Insufficient Recorded Data',
+                              style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                            ),
+                            Text(
+                              'Data Coverage: ${(r.dataCompleteness * 100).round()}%',
+                              style: theme.textTheme.bodySmall,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        LinearProgressIndicator(value: r.hasSufficientData ? r.pointEstimate : 0.0),
+                        const SizedBox(height: 8),
+                        Text(
+                          r.uncertaintyExplanation,
+                          style: const TextStyle(fontSize: 12, color: Colors.orangeAccent),
+                        ),
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 16,
+                          runSpacing: 6,
+                          children: [
+                            Text('Quiz Accuracy: ${(snap.overallQuizAccuracy * 100).round()}% (${snap.quizAttemptCount} attempts)'),
+                            Text('Flashcard Retention: ${(snap.overallRetention * 100).round()}% (${snap.totalFlashcards} cards)'),
+                            Text('Syllabus Coverage: ${(snap.syllabusCoverageRate * 100).round()}%'),
+                            Text('Revision Completion: ${(snap.revisionCompletionRate * 100).round()}%'),
+                            Text('7d Consistency: ${snap.studyConsistencyDays7d}/7 days'),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Recommended Next Steps (${snap.recommendations.length})',
+                          style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+                        ),
+                        const SizedBox(height: 8),
+                        if (snap.recommendations.isEmpty)
+                          const Text('No urgent gaps detected from recorded activity yet.')
+                        else
+                          ...snap.recommendations.map(
+                            (rec) => ListTile(
+                              dense: true,
+                              contentPadding: EdgeInsets.zero,
+                              leading: CircleAvatar(
+                                radius: 14,
+                                child: Text('P${rec.priority}', style: const TextStyle(fontSize: 11)),
+                              ),
+                              title: Text(rec.title),
+                              subtitle: Text(rec.rationale),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (snap.weakTopics.isNotEmpty || snap.missingMaterialTopics.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Topic Diagnostics', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
+                          const SizedBox(height: 8),
+                          for (final t in snap.weakTopics)
+                            Text('• Weak: ${t.topicName} (Mastery ${(t.masteryScore * 100).round()}%, Mistakes: ${t.mistakeCount})'),
+                          for (final t in snap.missingMaterialTopics)
+                            Text('• Missing Materials: ${t.topicName} (${t.coverageState == SyllabusCoverageState.missing ? "No linked documents" : "Partial"})'),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            );
+          },
+        ),
+      ],
     );
   }
 }
