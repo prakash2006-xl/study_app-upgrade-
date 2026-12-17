@@ -1,7 +1,7 @@
 # Implementation Status — Study Mastery
 
 **Last Updated:** 2026-12-17  
-**Current Branch:** `main` (`3d2701d` Phase 9 + Phase 10 in working tree)
+**Current Branch:** `main` (`fc8a689` Phase 11 + doc update)
 
 ---
 
@@ -20,9 +20,9 @@
 | **Phase 7** | Functional Local AI Study Tutor | **COMPLETED & VERIFIED** | Committed & pushed at `01b0f7e`. |
 | **Phase 8** | Learning OS Modules (Exam, Quiz, Flashcards, Planner, Workspace) | **COMPLETED & VERIFIED** | Committed & pushed at `73bc700`. |
 | **Phase 9** | Student Intelligence OS | **COMPLETED & VERIFIED** | Committed & pushed at `3d2701d`. |
-| **Phase 10** | Knowledge Graph & Syllabus Intelligence | **COMPLETED & VERIFIED** | Implemented [knowledge_graph_service.dart](file:///home/prakash/main/studyapp/apps/client/lib/core/intelligence/knowledge_graph_service.dart) (`KnowledgeGraphService`), [syllabus_intelligence_service.dart](file:///home/prakash/main/studyapp/apps/client/lib/core/intelligence/syllabus_intelligence_service.dart) (`SyllabusIntelligenceService`), wired `'Syllabus & Graph'` tab in [learning_os_screen.dart](file:///home/prakash/main/studyapp/apps/client/lib/features/learning_os/presentation/learning_os_screen.dart), added [knowledge_graph_syllabus_test.dart](file:///home/prakash/main/studyapp/apps/client/test/knowledge_graph_syllabus_test.dart). **`45/45` `flutter test` pass**, `0` analyzer errors (`197` info/warning lints), `app-debug.apk` built (`29.8s`). **Awaiting user approval to commit & start Phase 11.** |
-| **Phase 11** | Controlled In-App AI Automation | **NOT STARTED** | Depends on Phases 5, 8, 10 (awaiting approval to begin) |
-| **Phase 12** | Complete UI/UX Redesign & Navigation Quality | **NOT STARTED** | Depends on Phases 1–11 (can fix Phase 0 UI defects early) |
+| **Phase 10** | Knowledge Graph & Syllabus Intelligence | **COMPLETED & VERIFIED** | Committed & pushed at `aeddc7d`. |
+| **Phase 11** | Controlled In-App AI Automation | **COMPLETED & VERIFIED** | Implemented `lib/core/automation/*` (`ControlledToolRegistry`, `AutomationPermissionManager`, `AutomationAuditLogger`, `AgentPlanner`, `AutomationActionExecutor`), wired `/automation` ([automation_screen.dart](file:///home/prakash/main/studyapp/apps/client/lib/features/automation/presentation/automation_screen.dart)), `/action ` hook in [global_ai_chat.dart](file:///home/prakash/main/studyapp/apps/client/lib/features/dashboard/presentation/widgets/global_ai_chat.dart), Settings shortcut ([settings_screen.dart](file:///home/prakash/main/studyapp/apps/client/lib/features/settings/presentation/settings_screen.dart)), added [controlled_automation_test.dart](file:///home/prakash/main/studyapp/apps/client/test/controlled_automation_test.dart). **`48/48` `flutter test` pass**, `0` analyzer errors (`199` info/warning lints), `app-debug.apk` built (`29.6s`). **Awaiting user approval to push & start Phase 12.** |
+| **Phase 12** | Complete UI/UX Redesign & Navigation Quality | **NOT STARTED** | Depends on Phases 1–11 (awaiting approval to begin) |
 | **Phase 13** | Offline, Fallback & Recovery Engine | **NOT STARTED** | Depends on Phases 1–5 |
 | **Phase 14** | Security & Privacy | **NOT STARTED** | Critical secret fix flagged for Phase 1 |
 | **Phase 15** | Full Integration & Regression Testing | **NOT STARTED** | Depends on Phases 1–14 |
