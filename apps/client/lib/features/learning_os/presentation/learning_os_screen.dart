@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../core/intelligence/knowledge_graph_service.dart';
+import '../../../core/intelligence/syllabus_intelligence_service.dart';
 import '../../../core/learning_os/exam_engine_service.dart';
 import '../../../core/learning_os/flashcard_engine_service.dart';
 import '../../../core/learning_os/knowledge_workspace_service.dart';
@@ -25,9 +27,9 @@ class _LearningOsScreenState extends ConsumerState<LearningOsScreen>
   void initState() {
     super.initState();
     _tabController = TabController(
-      length: 5,
+      length: 6,
       vsync: this,
-      initialIndex: widget.initialTabIndex.clamp(0, 4),
+      initialIndex: widget.initialTabIndex.clamp(0, 5),
     );
   }
 
@@ -51,6 +53,7 @@ class _LearningOsScreenState extends ConsumerState<LearningOsScreen>
             Tab(icon: Icon(Icons.style_outlined), text: 'Flashcards'),
             Tab(icon: Icon(Icons.event_note_outlined), text: 'Revision'),
             Tab(icon: Icon(Icons.account_tree_outlined), text: 'Workspace'),
+            Tab(icon: Icon(Icons.hub_outlined), text: 'Syllabus & Graph'),
           ],
         ),
       ),
@@ -62,6 +65,7 @@ class _LearningOsScreenState extends ConsumerState<LearningOsScreen>
           _FlashcardsTab(),
           _RevisionPlannerTab(),
           _KnowledgeWorkspaceTab(),
+          _SyllabusGraphTab(),
         ],
       ),
     );
@@ -682,6 +686,237 @@ class _KnowledgeWorkspaceTabState extends ConsumerState<_KnowledgeWorkspaceTab> 
           icon: const Icon(Icons.note_add_outlined),
           label: const Text('Save Formula Sheet to Notes'),
         ),
+      ],
+    );
+  }
+}
+
+class _SyllabusGraphTab extends ConsumerStatefulWidget {
+  const _SyllabusGraphTab();
+
+  @override
+  ConsumerState<_SyllabusGraphTab> createState() => _SyllabusGraphTabState();
+}
+
+class _SyllabusGraphTabState extends ConsumerState<_SyllabusGraphTab> {
+  final TextEditingController _queryCtrl = TextEditingController();
+  List<SyllabusTopicMappingView> _coverage = const [];
+  GraphQueryResult? _queryResult;
+  bool _loading = true;
+  String? _notice;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _queryCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    setState(() => _loading = true);
+    final syllabusService = await ref.read(syllabusIntelligenceServiceProvider.future);
+    final report = await syllabusService.getSyllabusCoverageReport();
+    if (!mounted) return;
+    setState(() {
+      _coverage = report;
+      _loading = false;
+    });
+  }
+
+  Future<void> _askGraph() async {
+    final q = _queryCtrl.text.trim();
+    if (q.isEmpty) return;
+    final graphService = await ref.read(knowledgeGraphServiceProvider.future);
+    final res = await graphService.answerGraphQuestion(q);
+    if (!mounted) return;
+    setState(() => _queryResult = res);
+  }
+
+  Future<void> _showImportSyllabusDialog() async {
+    final subjectCtrl = TextEditingController();
+    final syllabusCtrl = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Import Syllabus Outline'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: subjectCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Subject Name',
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: syllabusCtrl,
+                maxLines: 6,
+                decoration: const InputDecoration(
+                  hintText: 'Unit 1: Foundations\n1. Linear Algebra\n- Eigenvalues\n2. Gradient Descent',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Import')),
+        ],
+      ),
+    );
+    if (confirmed != true || subjectCtrl.text.trim().isEmpty || syllabusCtrl.text.trim().isEmpty) {
+      return;
+    }
+
+    final service = await ref.read(syllabusIntelligenceServiceProvider.future);
+    final summary = await service.importSyllabusText(
+      subjectName: subjectCtrl.text,
+      syllabusText: syllabusCtrl.text,
+    );
+    await _load();
+    if (!mounted) return;
+    setState(() {
+      _notice =
+          'Imported ${summary.unitsCreated} unit(s), ${summary.topicsCreated} topic(s), ${summary.subtopicsCreated} subtopic(s).';
+    });
+  }
+
+  Color _coverageColor(SyllabusItemCoverage cov) {
+    switch (cov) {
+      case SyllabusItemCoverage.covered:
+        return Colors.green;
+      case SyllabusItemCoverage.partiallyCovered:
+        return Colors.amber;
+      case SyllabusItemCoverage.insufficientMaterial:
+        return Colors.orangeAccent;
+      case SyllabusItemCoverage.missing:
+        return Colors.redAccent;
+    }
+  }
+
+  String _coverageLabel(SyllabusItemCoverage cov) {
+    switch (cov) {
+      case SyllabusItemCoverage.covered:
+        return 'Covered';
+      case SyllabusItemCoverage.partiallyCovered:
+        return 'Partial';
+      case SyllabusItemCoverage.insufficientMaterial:
+        return 'Insufficient';
+      case SyllabusItemCoverage.missing:
+        return 'Missing';
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) return const Center(child: CircularProgressIndicator());
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _queryCtrl,
+                decoration: const InputDecoration(
+                  hintText: 'Ask graph: "What should I study before SVM?"',
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
+                onSubmitted: (_) => _askGraph(),
+              ),
+            ),
+            const SizedBox(width: 8),
+            FilledButton(onPressed: _askGraph, child: const Text('Ask')),
+          ],
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: _showImportSyllabusDialog,
+          icon: const Icon(Icons.playlist_add, size: 18),
+          label: const Text('Import Syllabus'),
+        ),
+        if (_notice != null) ...[
+          const SizedBox(height: 8),
+          Text(_notice!, style: const TextStyle(color: Colors.greenAccent, fontSize: 12)),
+        ],
+        if (_queryResult != null) ...[
+          const SizedBox(height: 10),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(_queryResult!.explanation),
+                  if (_queryResult!.matchedTopics.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 6,
+                      children: _queryResult!.matchedTopics
+                          .map((t) => Chip(label: Text(t.name), visualDensity: VisualDensity.compact))
+                          .toList(),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
+        const SizedBox(height: 14),
+        Text(
+          'Syllabus Coverage (${_coverage.length} topics)',
+          style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 8),
+        if (_coverage.isEmpty)
+          const Text('No syllabus topics recorded yet. Tap Import Syllabus to map your curriculum.')
+        else
+          ..._coverage.map((view) {
+            final col = _coverageColor(view.coverage);
+            return Card(
+              margin: const EdgeInsets.only(bottom: 8),
+              child: ListTile(
+                title: Text(view.topic.name),
+                subtitle: Text(
+                  '${view.subject?.name ?? "Study"} > ${view.unit?.name ?? "Core"} • ${view.mappedDocuments.length} doc(s)'
+                  '${view.hasLowConfidenceMapping ? " • Needs Review" : ""}',
+                ),
+                trailing: Wrap(
+                  spacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    if (view.hasLowConfidenceMapping && view.mappedDocuments.isNotEmpty)
+                      TextButton(
+                        onPressed: () async {
+                          final service = await ref.read(syllabusIntelligenceServiceProvider.future);
+                          await service.confirmMapping(
+                            documentId: view.mappedDocuments.first.document.id,
+                            topicId: view.topic.id,
+                          );
+                          await _load();
+                        },
+                        child: const Text('Confirm'),
+                      ),
+                    Chip(
+                      label: Text(_coverageLabel(view.coverage), style: TextStyle(color: col, fontSize: 11)),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }),
       ],
     );
   }

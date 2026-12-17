@@ -1,7 +1,7 @@
 # Implementation Status — Study Mastery
 
 **Last Updated:** 2026-12-17  
-**Current Branch:** `main` (`73bc700` Phase 8 + Phase 9 in working tree)
+**Current Branch:** `main` (`3d2701d` Phase 9 + Phase 10 in working tree)
 
 ---
 
@@ -19,9 +19,9 @@
 | **Phase 6** | Local Model Runtime & Component Marketplace | **COMPLETED & VERIFIED** | Committed & pushed at `4d8b228` / `31b079b`. |
 | **Phase 7** | Functional Local AI Study Tutor | **COMPLETED & VERIFIED** | Committed & pushed at `01b0f7e`. |
 | **Phase 8** | Learning OS Modules (Exam, Quiz, Flashcards, Planner, Workspace) | **COMPLETED & VERIFIED** | Committed & pushed at `73bc700`. |
-| **Phase 9** | Student Intelligence OS | **COMPLETED & VERIFIED** | Implemented `lib/core/intelligence/*` (`StudentIntelligenceService`, uncertainty-aware `ExamReadinessEstimate`), wired into [AnalyticsScreen](file:///home/prakash/main/studyapp/apps/client/lib/features/analytics/presentation/analytics_screen.dart), replaced hardcoded `'3h 24m'` in `ClockCard` ([summary_cards.dart](file:///home/prakash/main/studyapp/apps/client/lib/features/dashboard/presentation/widgets/summary_cards.dart)), **`44/44` `flutter test` pass**, `0` analyzer errors, `app-debug.apk` built (`26.1s`). **Awaiting user approval to commit & start Phase 10.** |
-| **Phase 10** | Knowledge Graph & Syllabus Intelligence | **NOT STARTED** | Depends on Phases 1–4 (awaiting approval to begin) |
-| **Phase 11** | Controlled In-App AI Automation | **NOT STARTED** | Depends on Phases 5, 8, 14 |
+| **Phase 9** | Student Intelligence OS | **COMPLETED & VERIFIED** | Committed & pushed at `3d2701d`. |
+| **Phase 10** | Knowledge Graph & Syllabus Intelligence | **COMPLETED & VERIFIED** | Implemented [knowledge_graph_service.dart](file:///home/prakash/main/studyapp/apps/client/lib/core/intelligence/knowledge_graph_service.dart) (`KnowledgeGraphService`), [syllabus_intelligence_service.dart](file:///home/prakash/main/studyapp/apps/client/lib/core/intelligence/syllabus_intelligence_service.dart) (`SyllabusIntelligenceService`), wired `'Syllabus & Graph'` tab in [learning_os_screen.dart](file:///home/prakash/main/studyapp/apps/client/lib/features/learning_os/presentation/learning_os_screen.dart), added [knowledge_graph_syllabus_test.dart](file:///home/prakash/main/studyapp/apps/client/test/knowledge_graph_syllabus_test.dart). **`45/45` `flutter test` pass**, `0` analyzer errors (`197` info/warning lints), `app-debug.apk` built (`29.8s`). **Awaiting user approval to commit & start Phase 11.** |
+| **Phase 11** | Controlled In-App AI Automation | **NOT STARTED** | Depends on Phases 5, 8, 10 (awaiting approval to begin) |
 | **Phase 12** | Complete UI/UX Redesign & Navigation Quality | **NOT STARTED** | Depends on Phases 1–11 (can fix Phase 0 UI defects early) |
 | **Phase 13** | Offline, Fallback & Recovery Engine | **NOT STARTED** | Depends on Phases 1–5 |
 | **Phase 14** | Security & Privacy | **NOT STARTED** | Critical secret fix flagged for Phase 1 |
