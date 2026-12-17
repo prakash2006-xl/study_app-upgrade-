@@ -1,27 +1,29 @@
-# Implementation Status — Study Mastery Upgrade
+# Implementation Status — Study Mastery
 
 **Last Updated:** 2026-12-17  
-**Current Branch:** `main` (`95d7833`)
+**Current Branch:** `main` (`95d7833` + verified pre-directive upgrades)
 
 ---
 
-## Phase Progress
+## Phase Progress (Aligned to Master Implementation Directive)
 
 | Phase | Name | Status | Notes |
 |---|---|---|---|
-| **Phase 0** | Repository Audit & Preservation | **COMPLETED** | Architecture, feature inventory, DB v4 schema, and preservation baseline documented. Flutter `3.50.3` + Android SDK `37.0.0` + Gradle `9.3.1` installed; `py_compile` passed, `flutter analyze` found 0 errors (157 lints), and baseline `flutter test` (`+3 -11`) & `flutter build apk --debug` (AGP `9.1.0` < `9.1.1`) failures recorded. |
-| **Phase 1** | Implementation Gap Analysis | **COMPLETED** | Blueprint mapped against existing codebase in `IMPLEMENTATION_GAP_ANALYSIS.md`; phased sequence prepared in `UPGRADE_ROADMAP.md`. **Awaiting user approval before Phase 2.** |
-| **Phase 2** | Foundation & Data Architecture | **NOT STARTED** | Awaiting approval |
-| **Phase 3** | Document Library & Intelligence | **NOT STARTED** | Awaiting approval |
-| **Phase 4** | Local Knowledge & RAG Engine | **NOT STARTED** | Awaiting approval |
-| **Phase 5** | Hybrid AI Gateway | **NOT STARTED** | Awaiting approval |
-| **Phase 6** | Local AI Model Runtime & Download Manager | **NOT STARTED** | Awaiting approval |
-| **Phase 7** | Local Study Tutor | **NOT STARTED** | Awaiting approval |
-| **Phase 8** | Learning OS | **NOT STARTED** | Awaiting approval |
-| **Phase 9** | Student Intelligence OS | **NOT STARTED** | Awaiting approval |
-| **Phase 10** | Agent OS & Controlled Automation | **NOT STARTED** | Awaiting approval |
-| **Phase 11** | Security, Privacy & Recovery | **NOT STARTED** | Awaiting approval |
-| **Phase 12** | Offline Queue & Synchronisation | **NOT STARTED** | Awaiting approval |
-| **Phase 13** | UI/UX Integration | **NOT STARTED** | Awaiting approval |
-| **Phase 14** | Full Integration & Regression Testing | **NOT STARTED** | Awaiting approval |
-| **Phase 15** | Production Readiness | **NOT STARTED** | Awaiting approval |
+| **Pre-Directive** | User-Requested Immediate Upgrades (Multi-file/folder import, Spotify Connect, 14 Brushes & Color Mixer) | **COMPLETED & VERIFIED (Dart/Unit/Widget)** | `8/8` tests pass in `test/upgrades_test.dart`; `0` analyzer errors. Android APK compile pending JDK 21 completion (`task-499`). |
+| **Phase 0** | Repository Audit & Preservation Baseline | **COMPLETED** | All 8 docs under `docs/implementation/` created/updated; UI/navigation/DB/test findings recorded. **Awaiting user approval before Phase 1.** |
+| **Phase 1** | Foundation & Database Evolution (SQLite v5, backups, pre-existing test fixes, secret cleanup) | **AWAITING APPROVAL** | Schema evolution plan ready in `DATABASE_MIGRATION_PLAN.md`. |
+| **Phase 2** | Local Metadata & Knowledge Manifest Engine | **NOT STARTED** | Depends on Phase 1 |
+| **Phase 3** | Document Intelligence & Import Engine (hashing, extractors, chunking, classification) | **NOT STARTED** | Depends on Phases 1–2 |
+| **Phase 4** | Complete Local RAG & Knowledge Retrieval Engine | **NOT STARTED** | Depends on Phases 1–3 |
+| **Phase 5** | Hybrid AI Gateway & Model Router | **NOT STARTED** | Depends on Phase 4 |
+| **Phase 6** | Local Model Runtime & Component Marketplace | **NOT STARTED** | Depends on Phase 5 + Android device/NDK eval |
+| **Phase 7** | Functional Local AI Study Tutor | **NOT STARTED** | Depends on Phases 4–6 |
+| **Phase 8** | Learning OS Modules (Exam, Quiz, Flashcards, Planner, Workspace) | **NOT STARTED** | Depends on Phases 1–7 |
+| **Phase 9** | Student Intelligence OS | **NOT STARTED** | Depends on Phases 1, 8 |
+| **Phase 10** | Knowledge Graph & Syllabus Intelligence | **NOT STARTED** | Depends on Phases 1–4 |
+| **Phase 11** | Controlled In-App AI Automation | **NOT STARTED** | Depends on Phases 5, 8, 14 |
+| **Phase 12** | Complete UI/UX Redesign & Navigation Quality | **NOT STARTED** | Depends on Phases 1–11 (can fix Phase 0 UI defects early) |
+| **Phase 13** | Offline, Fallback & Recovery Engine | **NOT STARTED** | Depends on Phases 1–5 |
+| **Phase 14** | Security & Privacy | **NOT STARTED** | Critical secret fix flagged for Phase 1 |
+| **Phase 15** | Full Integration & Regression Testing | **NOT STARTED** | Depends on Phases 1–14 |
+| **Phase 16** | Production Readiness | **NOT STARTED** | Depends on Phase 15 |
