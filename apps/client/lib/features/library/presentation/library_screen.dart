@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/database/document_repository.dart';
 import '../application/document_provider.dart';
+import 'metadata_inspector_sheet.dart';
 
 class LibraryScreen extends ConsumerWidget {
   const LibraryScreen({super.key});
@@ -365,6 +366,11 @@ class LibraryScreen extends ConsumerWidget {
             : null,
         actions: [
           IconButton(
+            icon: const Icon(Icons.hub_outlined),
+            tooltip: 'Knowledge Metadata & Manifest',
+            onPressed: () => showLibraryMetadataSheet(context),
+          ),
+          IconButton(
             icon: const Icon(Icons.drive_folder_upload),
             tooltip: 'Import Folder',
             onPressed: () => _importFolder(context, ref),
@@ -487,13 +493,19 @@ class LibraryScreen extends ConsumerWidget {
                               right: 0,
                               child: PopupMenuButton<String>(
                                 onSelected: (value) {
-                                  if (value == 'rename') {
+                                  if (value == 'metadata') {
+                                    showDocumentMetadataSheet(context, doc.id);
+                                  } else if (value == 'rename') {
                                     _showRenameDocumentDialog(context, ref, doc.id, doc.title);
                                   } else if (value == 'delete') {
                                     ref.read(documentNotifierProvider.notifier).deleteDocument(doc.id);
                                   }
                                 },
                                 itemBuilder: (context) => [
+                                  const PopupMenuItem(
+                                    value: 'metadata',
+                                    child: Text('Metadata & Topics'),
+                                  ),
                                   const PopupMenuItem(
                                     value: 'rename',
                                     child: Text('Rename'),

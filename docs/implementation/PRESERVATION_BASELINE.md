@@ -1,7 +1,7 @@
 # Preservation Baseline — Study Mastery
 
 **Updated:** 2026-12-17  
-**Execution Status:** Phase 1 Foundation & Database Evolution Complete (`VERIFIED`, ready for Phase 2 upon approval)
+**Execution Status:** Phase 2 Local Metadata & Knowledge Manifest Engine Complete (`VERIFIED`, ready for Phase 3 upon approval)
 
 ---
 
@@ -9,14 +9,13 @@
 
 - **Repository Path:** `/home/prakash/main/studyapp`
 - **Branch:** `main` tracking `origin` (`https://github.com/prakash2006-xl/study_app-upgrade-.git`)
-- **Phase 0 Baseline Commit:** `0b16a19` (clean rollback checkpoint containing Phase 0 docs + pre-directive user-requested upgrades)
-- **Phase 1 Changes (Ready to Commit Upon Verification):**
-  - SQLite v5 additive schema evolution, `PRAGMA foreign_keys = ON`, header-based `user_version` check, `LearningOS_Data/Backups` pre-migration backup & restore helpers, and `integrity_check` (`DatabaseService`, `FilesystemService`, `annotation_repository.dart`)
-  - Dashboard responsive `RenderFlex` overflow fixes (`dashboard_screen.dart`, `top_header.dart`, `summary_cards.dart`, `premium_sidebar.dart`, `serious_study_tile.dart`, `focus_timer.dart`, `keep_focused.dart`)
-  - AGP bump `9.1.0 -> 9.1.1` (`android/settings.gradle.kts`)
-  - Security remediation: removed hardcoded `GROQ_API_KEY` from `apps/ai_server/core/config.py`, added `apps/ai_server/.env.example`
-  - Test stabilization & new migration suite (`test/database_migration_test.dart`, `test/family_insights_test.dart`, `test/widget_test.dart`)
-- **Rollback Strategy:** `0b16a19` remains intact on `main`; runtime `database.sqlite` is backed up to `LearningOS_Data/Backups/` before any v4 -> v5 upgrade.
+- **Rollback Checkpoints:** `0b16a19` (Phase 0 + Pre-Directive Upgrades), `404394a` (Phase 1 SQLite v5 & Build Stabilization)
+- **Phase 2 Changes (Ready to Commit Upon Verification):**
+  - `FilesystemService`: portable `manifest.json` path, relative-reference sanitizer (`toRelativePath`, `isSafeRelativePath`, `resolveRelativePath`), and streaming `computeFileSha256`
+  - `DocumentRepository`: backward-compatible v5 metadata fields (`fileType`, `contentHash`, `relativePath`, `pageCount`, `extractionStatus`, `indexingStatus`, `updatedAt`) with column-aware `insertDocument` supporting both v4 and v5 schemas
+  - Core Metadata & Manifest Engine (`lib/core/metadata/*`): `metadata_models.dart`, `metadata_repository.dart`, `knowledge_manifest_service.dart`, `metadata_service.dart`
+  - Library Integration & Inspector UI (`document_provider.dart`, `library_screen.dart`, `metadata_inspector_sheet.dart`)
+  - Verification suite (`test/metadata_manifest_test.dart`)
 
 ---
 
@@ -33,12 +32,11 @@
 
 ---
 
-## 3. Verified Phase 1 Build & Test Results
+## 3. Verified Phase 2 Build & Test Results
 
-- **`python3 -m py_compile` (`apps/ai_server`):** Exit `0`.
-- **`flutter analyze --no-fatal-infos --no-fatal-warnings`:** Exit `0` (`0` errors; `165` info/warning lints).
-- **`flutter test` (Full Suite):** **`23 / 23` passed (`0` failures)** across `upgrades_test.dart` (`8/8`), `database_migration_test.dart` (`1/1`), `family_insights_test.dart` (`13/13`), and `widget_test.dart` (`1/1`).
-- **`flutter build apk --debug`:** Exit `0` -> `apps/client/build/app/outputs/flutter-apk/app-debug.apk` (`191M`).
+- **`flutter analyze --no-fatal-infos --no-fatal-warnings`:** Exit `0` (`0` errors; `166` info/warning lints).
+- **`flutter test` (Full Suite):** **`25 / 25` passed (`0` failures)** across `upgrades_test.dart` (`8/8`), `database_migration_test.dart` (`1/1`), `family_insights_test.dart` (`13/13`), `widget_test.dart` (`1/1`), and `metadata_manifest_test.dart` (`2/2`).
+- **`flutter build apk --debug`:** Exit `0` -> `apps/client/build/app/outputs/flutter-apk/app-debug.apk`.
 
 ---
 

@@ -8,6 +8,7 @@ import 'package:uuid/uuid.dart';
 import '../../../core/api/ai_gateway_service.dart';
 import '../../../core/database/document_repository.dart';
 import '../../../core/filesystem/filesystem_service.dart';
+import '../../../core/metadata/metadata_service.dart';
 
 const Set<String> kSupportedLibraryExtensions = {
   'pdf',
@@ -83,6 +84,30 @@ class DocumentNotifier extends AsyncNotifier<List<Document>> {
     return docs;
   }
 
+  Future<void> _registerDocumentMetadataSafely(
+    Document document, {
+    String? folderNameHint,
+    bool syncManifestSnapshot = false,
+  }) async {
+    try {
+      final metadataService = await ref.read(metadataServiceProvider.future);
+      await metadataService.registerImportedDocument(
+        document,
+        folderNameHint: folderNameHint,
+        syncManifestSnapshot: syncManifestSnapshot,
+      );
+    } catch (e) {
+      debugPrint('Metadata registration skipped/deferred for ${document.title}: $e');
+    }
+  }
+
+  Future<void> _syncManifestSafely() async {
+    try {
+      final metadataService = await ref.read(metadataServiceProvider.future);
+      await metadataService.exportManifestSnapshot();
+    } catch (_) {}
+  }
+
   Future<String> importDocument(String title, String filePath) async {
     final docId = const Uuid().v4();
     state = const AsyncValue.loading();
@@ -93,15 +118,28 @@ class DocumentNotifier extends AsyncNotifier<List<Document>> {
         filePath,
         preferredName: title,
       );
+      final ext = p
+          .extension(title.isNotEmpty ? title : storedPath)
+          .replaceFirst('.', '')
+          .toLowerCase();
       final newDoc = Document(
         id: docId,
         title: title,
         filePath: storedPath,
         folderId: folderId,
         addedAt: DateTime.now(),
+        fileType: ext.isNotEmpty ? ext : null,
+        relativePath: FilesystemService.toRelativePath(storedPath),
+        updatedAt: DateTime.now(),
       );
 
       await repo.insertDocument(newDoc);
+      final currentFolder = folderId != null ? await repo.getFolderById(folderId) : null;
+      await _registerDocumentMetadataSafely(
+        newDoc,
+        folderNameHint: currentFolder?.name,
+        syncManifestSnapshot: true,
+      );
 
       if (p.extension(storedPath).toLowerCase() == '.pdf') {
         unawaited(
@@ -185,15 +223,18 @@ extension DocumentNotifierBatchImport on DocumentNotifier {
         item.path,
         preferredName: item.title,
       );
-      await repo.insertDocument(
-        Document(
-          id: docId,
-          title: item.title,
-          filePath: storedPath,
-          folderId: folderId,
-          addedAt: DateTime.now(),
-        ),
+      final batchDoc = Document(
+        id: docId,
+        title: item.title,
+        filePath: storedPath,
+        folderId: folderId,
+        addedAt: DateTime.now(),
+        fileType: ext.isNotEmpty ? ext : null,
+        relativePath: FilesystemService.toRelativePath(storedPath),
+        updatedAt: DateTime.now(),
       );
+      await repo.insertDocument(batchDoc);
+      await _registerDocumentMetadataSafely(batchDoc, syncManifestSnapshot: false);
       if (ext == 'pdf') {
         unawaited(
           _aiService.indexDocument(docId, storedPath).timeout(
@@ -203,6 +244,10 @@ extension DocumentNotifierBatchImport on DocumentNotifier {
         );
       }
       imported++;
+    }
+
+    if (imported > 0) {
+      await _syncManifestSafely();
     }
 
     state = const AsyncValue.loading();
@@ -264,14 +309,21 @@ extension DocumentNotifierBatchImport on DocumentNotifier {
             entity.path,
             preferredName: name,
           );
-          await repo.insertDocument(
-            Document(
-              id: docId,
-              title: name,
-              filePath: storedPath,
-              folderId: folderId,
-              addedAt: DateTime.now(),
-            ),
+          final treeDoc = Document(
+            id: docId,
+            title: name,
+            filePath: storedPath,
+            folderId: folderId,
+            addedAt: DateTime.now(),
+            fileType: ext.isNotEmpty ? ext : null,
+            relativePath: FilesystemService.toRelativePath(storedPath),
+            updatedAt: DateTime.now(),
+          );
+          await repo.insertDocument(treeDoc);
+          await _registerDocumentMetadataSafely(
+            treeDoc,
+            folderNameHint: folderName,
+            syncManifestSnapshot: false,
           );
           if (ext == 'pdf') {
             unawaited(
@@ -287,6 +339,9 @@ extension DocumentNotifierBatchImport on DocumentNotifier {
     }
 
     await walk(rootDir, baseParentId);
+    if (filesImported > 0) {
+      await _syncManifestSafely();
+    }
     ref.invalidate(folderNotifierProvider);
     state = const AsyncValue.loading();
     state = await AsyncValue.guard(_fetchDocuments);
@@ -362,14 +417,22 @@ extension DocumentNotifierBatchImport on DocumentNotifier {
         localPath,
         preferredName: name,
       );
-      await repo.insertDocument(
-        Document(
-          id: docId,
-          title: name,
-          filePath: storedPath,
-          folderId: targetFolderId,
-          addedAt: DateTime.now(),
-        ),
+      final safExt = p.extension(name).replaceFirst('.', '').toLowerCase();
+      final safDoc = Document(
+        id: docId,
+        title: name,
+        filePath: storedPath,
+        folderId: targetFolderId,
+        addedAt: DateTime.now(),
+        fileType: safExt.isNotEmpty ? safExt : null,
+        relativePath: FilesystemService.toRelativePath(storedPath),
+        updatedAt: DateTime.now(),
+      );
+      await repo.insertDocument(safDoc);
+      await _registerDocumentMetadataSafely(
+        safDoc,
+        folderNameHint: rootName,
+        syncManifestSnapshot: false,
       );
 
       // Clean up temporary SAF staging copy after storing in private storage.
@@ -389,6 +452,10 @@ extension DocumentNotifierBatchImport on DocumentNotifier {
         );
       }
       filesImported++;
+    }
+
+    if (filesImported > 0) {
+      await _syncManifestSafely();
     }
 
     ref.invalidate(folderNotifierProvider);
