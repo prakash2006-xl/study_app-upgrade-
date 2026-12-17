@@ -366,6 +366,11 @@ class LibraryScreen extends ConsumerWidget {
             : null,
         actions: [
           IconButton(
+            icon: const Icon(Icons.school_outlined),
+            tooltip: 'Learning OS Studio',
+            onPressed: () => context.push('/learning_os'),
+          ),
+          IconButton(
             icon: const Icon(Icons.hub_outlined),
             tooltip: 'Knowledge Metadata & Manifest',
             onPressed: () => showLibraryMetadataSheet(context),

@@ -130,6 +130,16 @@ class SettingsScreen extends ConsumerWidget {
               onTap: () => context.push('/models'),
             ),
           ),
+          Card(
+            margin: const EdgeInsets.only(bottom: 8),
+            child: ListTile(
+              leading: const Icon(Icons.school_rounded, color: Colors.amberAccent),
+              title: const Text('Learning OS Studio', style: TextStyle(fontWeight: FontWeight.w500)),
+              subtitle: const Text('Exam answers, offline quizzes, SM-2 flashcards, revision & concept maps', style: TextStyle(fontSize: 12)),
+              trailing: const Icon(Icons.chevron_right, color: Colors.grey),
+              onTap: () => context.push('/learning_os'),
+            ),
+          ),
           const SizedBox(height: 24),
 
           _buildSectionHeader('App Settings'),
