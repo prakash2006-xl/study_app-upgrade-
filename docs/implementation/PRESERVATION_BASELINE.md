@@ -1,19 +1,20 @@
 # Preservation Baseline — Study Mastery
 
 **Updated:** 2026-12-17  
-**Execution Status:** Phase 5 Hybrid AI Gateway & Model Router (`VERIFIED`, ready for Phase 6 upon approval)
+**Execution Status:** Phase 6 Local Model Runtime & Component Marketplace (`VERIFIED`, ready for Phase 7 upon approval)
 
 ---
 
 ## 1. Git & Rollback Checkpoint
 
 - **Repository Path:** `/home/prakash/main/studyapp`
-- **Branch:** `main` tracking `origin` (`https://github.com/prakash2006-xl/study_app-upgrade-.git`)
-- **Rollback Checkpoints:** `0b16a19` (Phase 0), `404394a` (Phase 1), `d12d17b` (Phase 2), `162a872` (Phase 3), `c647f98` (Phase 4)
-- **Phase 5 Changes (Ready to Commit Upon Verification):**
-  - Hybrid AI Gateway & Router (`lib/core/ai/*`): `ai_gateway_models.dart`, `study_ai_provider.dart`, `usage_manager.dart`, `model_router.dart`, `study_ai_gateway.dart`
-  - UI & Settings Integration: `rag_mode_bar.dart`, `global_ai_chat.dart`, `serious_study_screen.dart`, `settings_screen.dart`
-  - Phase 5 verification suite (`test/ai_gateway_test.dart`)
+- **Branch:** `main` (`4d8b228` local commit ahead of `origin/main` `39b941f`)
+- **Rollback Checkpoints:** `0b16a19` (Phase 0), `404394a` (Phase 1), `d12d17b` (Phase 2), `162a872` (Phase 3), `c647f98` (Phase 4), `39b941f` (Phase 5)
+- **Phase 6 Changes (`4d8b228` + Working Tree Verification Fixes):**
+  - Isolated Model Storage (`LearningOS_Data/Models` + `.tmp` in `FilesystemService`) & Android RAM Probe (`MainActivity.kt` `getDeviceMemoryMb`)
+  - Local Model Runtime & Marketplace (`lib/core/models/*`): `model_marketplace_models.dart`, `model_catalog.dart`, `local_runtime_manager.dart`, `model_download_manager.dart`, `model_marketplace_service.dart`
+  - UI & Documentation: `model_manager_screen.dart`, `/models` GoRoute, `settings_screen.dart` link, `docs/implementation/AI_MODEL_BENCHMARKS.md`
+  - Phase 6 verification suite (`test/model_marketplace_test.dart`)
 
 ---
 
@@ -30,11 +31,11 @@
 
 ---
 
-## 3. Verified Phase 5 Build & Test Results
+## 3. Verified Phase 6 Build & Test Results
 
-- **`flutter analyze --no-fatal-infos --no-fatal-warnings`:** Exit `0` (`0` errors; `181` info/warning lints).
-- **`flutter test` (Full Suite):** **`33 / 33` passed (`0` failures)** across all 8 test files (`upgrades_test.dart`, `database_migration_test.dart`, `family_insights_test.dart`, `widget_test.dart`, `metadata_manifest_test.dart`, `document_ingestion_test.dart`, `rag_engine_test.dart`, `ai_gateway_test.dart`).
-- **`flutter build apk --debug`:** Exit `0` -> `apps/client/build/app/outputs/flutter-apk/app-debug.apk` (`29.9s`).
+- **`flutter analyze --no-fatal-infos --no-fatal-warnings`:** Exit `0` (`0` errors; `185` info/warning lints).
+- **`flutter test` (Full Suite):** **`36 / 36` passed (`0` failures)** across all 9 test files (`upgrades_test.dart`, `database_migration_test.dart`, `family_insights_test.dart`, `widget_test.dart`, `metadata_manifest_test.dart`, `document_ingestion_test.dart`, `rag_engine_test.dart`, `ai_gateway_test.dart`, `model_marketplace_test.dart`).
+- **`flutter build apk --debug`:** Exit `0` -> `apps/client/build/app/outputs/flutter-apk/app-debug.apk` (`40.7s`).
 
 ---
 

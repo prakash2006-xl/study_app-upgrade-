@@ -150,17 +150,22 @@ class LocalRuntimeMemoryManager with WidgetsBindingObserver {
   }
 
   Future<void> unloadActiveModel() async {
-    if (_activeLargeModelId != null) {
+    final hadModel = _activeLargeModelId != null;
+    _activeLargeModelId = null;
+    if (hadModel) {
       await adapter.unload();
-      _activeLargeModelId = null;
+    }
+  }
+
+  Future<void> handleMemoryPressure() async {
+    if (_activeLargeModelId != null) {
+      _memoryPressureUnloadCount++;
+      await unloadActiveModel();
     }
   }
 
   @override
   void didHaveMemoryPressure() {
-    if (_activeLargeModelId != null) {
-      _memoryPressureUnloadCount++;
-      unloadActiveModel();
-    }
+    handleMemoryPressure();
   }
 }

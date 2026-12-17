@@ -17,21 +17,7 @@ class _ModelManagerScreenState extends ConsumerState<ModelManagerScreen> {
   final Map<String, ModelDownloadProgress> _progress = {};
   final Map<String, CancellationToken> _cancelTokens = {};
   final Map<String, BenchmarkMetrics> _benchmarks = {};
-  int _modelsStorageBytes = 0;
   String? _statusMessage;
-
-  @override
-  void initState() {
-    super.initState();
-    _refreshStorage();
-  }
-
-  Future<void> _refreshStorage() async {
-    final service = await ref.read(modelMarketplaceServiceProvider.future);
-    final bytes = await service.downloadManager.computeModelsStorageBytes();
-    if (!mounted) return;
-    setState(() => _modelsStorageBytes = bytes);
-  }
 
   Future<void> _startDownload(CatalogModelEntry entry, int deviceRamMb) async {
     final service = await ref.read(modelMarketplaceServiceProvider.future);
@@ -57,7 +43,7 @@ class _ModelManagerScreenState extends ConsumerState<ModelManagerScreen> {
     }
 
     ref.invalidate(registryModelsProvider);
-    await _refreshStorage();
+    ref.invalidate(modelsStorageBytesProvider);
     if (!mounted) return;
     setState(() {
       _statusMessage = result.success
@@ -78,7 +64,7 @@ class _ModelManagerScreenState extends ConsumerState<ModelManagerScreen> {
     final service = await ref.read(modelMarketplaceServiceProvider.future);
     await service.uninstallModel(modelId);
     ref.invalidate(registryModelsProvider);
-    await _refreshStorage();
+    ref.invalidate(modelsStorageBytesProvider);
     if (!mounted) return;
     setState(() {
       _progress.remove(modelId);
@@ -105,6 +91,7 @@ class _ModelManagerScreenState extends ConsumerState<ModelManagerScreen> {
     final theme = Theme.of(context);
     final memAsync = ref.watch(deviceMemorySnapshotProvider);
     final registryAsync = ref.watch(registryModelsProvider);
+    final storageBytes = ref.watch(modelsStorageBytesProvider).valueOrNull ?? 0;
 
     final totalRamMb = memAsync.valueOrNull?.totalRamMb ?? 4096;
     final availRamMb = memAsync.valueOrNull?.availableRamMb ?? 2048;
@@ -119,7 +106,7 @@ class _ModelManagerScreenState extends ConsumerState<ModelManagerScreen> {
             onPressed: () {
               ref.invalidate(registryModelsProvider);
               ref.invalidate(deviceMemorySnapshotProvider);
-              _refreshStorage();
+              ref.invalidate(modelsStorageBytesProvider);
             },
           ),
         ],
@@ -144,7 +131,7 @@ class _ModelManagerScreenState extends ConsumerState<ModelManagerScreen> {
                     children: [
                       Text('Total RAM: $totalRamMb MB'),
                       Text('Available RAM: $availRamMb MB'),
-                      Text('Models Storage: ${(_modelsStorageBytes / (1024 * 1024)).toStringAsFixed(1)} MB'),
+                      Text('Models Storage: ${(storageBytes / (1024 * 1024)).toStringAsFixed(1)} MB'),
                     ],
                   ),
                   const SizedBox(height: 6),

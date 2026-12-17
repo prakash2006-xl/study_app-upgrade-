@@ -1,7 +1,7 @@
 # Implementation Status — Study Mastery
 
 **Last Updated:** 2026-12-17  
-**Current Branch:** `main` (`c647f98` Phase 4 + Phase 5 in working tree)
+**Current Branch:** `main` (`4d8b228` + Phase 6 verification fixes in working tree, ahead of `origin/main` `39b941f`)
 
 ---
 
@@ -15,10 +15,9 @@
 | **Phase 2** | Local Metadata & Knowledge Manifest Engine | **COMPLETED & VERIFIED** | Committed & pushed at `d12d17b`. |
 | **Phase 3** | Document Intelligence & Import Engine (validation, batched PDF/DOCX/PPTX/TXT/OCR extraction, FTS5 indexing, content classification) | **COMPLETED & VERIFIED** | Committed & pushed at `162a872`. |
 | **Phase 4** | Complete Local RAG & Knowledge Retrieval Engine | **COMPLETED & VERIFIED** | Committed & pushed at `c647f98`. |
-| **Phase 5** | Hybrid AI Gateway & Model Router | **COMPLETED & VERIFIED** | Implemented `StudyAIProvider`, `LocalModelProvider`, `CloudModelProvider`, `ModelRouter`, `UsageManager` (`ai_usage`), and `StudyAiGateway`; wired into `GlobalAiChat`, `SeriousStudyScreen`, and `SettingsScreen`; **`33/33` `flutter test` pass**, `0` analyzer errors, `app-debug.apk` built (`29.9s`). **Awaiting user approval to commit & start Phase 6.** |
-| **Phase 6** | Local Model Runtime & Component Marketplace | **NOT STARTED** | Depends on Phase 5 (awaiting approval to begin) |
-| **Phase 6** | Local Model Runtime & Component Marketplace | **NOT STARTED** | Depends on Phase 5 + Android device/NDK eval |
-| **Phase 7** | Functional Local AI Study Tutor | **NOT STARTED** | Depends on Phases 4–6 |
+| **Phase 5** | Hybrid AI Gateway & Model Router | **COMPLETED & VERIFIED** | Committed & pushed at `39b941f`. |
+| **Phase 6** | Local Model Runtime & Component Marketplace | **COMPLETED & VERIFIED** | Implemented `lib/core/models/*` (`ModelCatalog`, `ModelDownloadManager`, `LocalRuntimeMemoryManager`, `ModelMarketplaceService`), `MainActivity.kt` `getDeviceMemoryMb`, `ModelManagerScreen` (`/models`), [AI_MODEL_BENCHMARKS.md](file:///home/prakash/main/studyapp/docs/implementation/AI_MODEL_BENCHMARKS.md), **`36/36` `flutter test` pass**, `0` analyzer errors, `app-debug.apk` built (`40.7s`). Physical Android device hardware speed/thermal profiling remains pending device test. **Awaiting user approval to commit/push & start Phase 7.** |
+| **Phase 7** | Functional Local AI Study Tutor | **NOT STARTED** | Depends on Phases 4–6 (awaiting approval to begin) |
 | **Phase 8** | Learning OS Modules (Exam, Quiz, Flashcards, Planner, Workspace) | **NOT STARTED** | Depends on Phases 1–7 |
 | **Phase 9** | Student Intelligence OS | **NOT STARTED** | Depends on Phases 1, 8 |
 | **Phase 10** | Knowledge Graph & Syllabus Intelligence | **NOT STARTED** | Depends on Phases 1–4 |

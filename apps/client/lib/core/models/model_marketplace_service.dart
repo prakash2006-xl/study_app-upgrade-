@@ -245,3 +245,8 @@ final registryModelsProvider = FutureProvider<List<InstalledModelRecord>>((ref) 
   final service = await ref.watch(modelMarketplaceServiceProvider.future);
   return service.getAllRegistryModels();
 });
+
+final modelsStorageBytesProvider = FutureProvider<int>((ref) async {
+  final service = await ref.watch(modelMarketplaceServiceProvider.future);
+  return service.downloadManager.computeModelsStorageBytes();
+});
