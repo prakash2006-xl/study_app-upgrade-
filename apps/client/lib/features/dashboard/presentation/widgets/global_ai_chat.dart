@@ -7,8 +7,10 @@ import 'package:path_provider/path_provider.dart';
 import '../../../../core/ai/ai_gateway_models.dart';
 import '../../../../core/ai/study_ai_gateway.dart';
 import '../../../../core/api/ai_gateway_service.dart';
+import '../../../../core/automation/automation_action_executor.dart';
 import '../../../../core/rag/rag_mode_bar.dart';
 import '../../../../core/rag/rag_models.dart';
+import '../../../automation/presentation/automation_screen.dart';
 
 class GlobalAiChat extends ConsumerStatefulWidget {
   final String? documentId; // Nullable if general chat
@@ -66,33 +68,50 @@ class _GlobalAiChatState extends ConsumerState<GlobalAiChat> {
 
     String response;
     try {
-      final gateway = await ref.read(studyAiGatewayProvider.future);
-      final config = ref.read(aiGatewayConfigProvider);
-      final taskType = explicitTaskType ??
-          (_ragMode == RagAnswerMode.research ? AiTaskType.research : AiTaskType.qa);
-      final aiResp = await gateway.executeStudyRequest(
-        query: query,
-        config: config,
-        ragMode: _ragMode,
-        complexity: _ragMode == RagAnswerMode.research
-            ? TaskComplexity.high
-            : TaskComplexity.low,
-        taskType: taskType,
-        documentId: widget.documentId,
-        overrideCloudConsentOnce: grantCloudConsentOnce,
-      );
-      ref.invalidate(aiUsageSummaryProvider);
-      response = aiResp.text;
-      if (aiResp.requiresCloudConsent && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text('Cloud escalation needs permission before transmitting context.'),
-            action: SnackBarAction(
-              label: 'Allow Once',
-              onPressed: () => _sendMessage(grantCloudConsentOnce: true, retryQuery: query),
-            ),
-          ),
+      if (query.startsWith('/action ')) {
+        final command = query.substring('/action '.length).trim();
+        final executor = await ref.read(automationActionExecutorProvider.future);
+        final request = executor.planner.planPrompt(
+          command,
+          documentId: widget.documentId,
         );
+        final res = await executor.execute(
+          request,
+          approvalCallback: (schema, args) {
+            if (!mounted) return Future.value(false);
+            return showAutomationApprovalDialog(context, schema, args);
+          },
+        );
+        response = '[${res.toolName} • ${res.status.name}] ${res.message}';
+      } else {
+        final gateway = await ref.read(studyAiGatewayProvider.future);
+        final config = ref.read(aiGatewayConfigProvider);
+        final taskType = explicitTaskType ??
+            (_ragMode == RagAnswerMode.research ? AiTaskType.research : AiTaskType.qa);
+        final aiResp = await gateway.executeStudyRequest(
+          query: query,
+          config: config,
+          ragMode: _ragMode,
+          complexity: _ragMode == RagAnswerMode.research
+              ? TaskComplexity.high
+              : TaskComplexity.low,
+          taskType: taskType,
+          documentId: widget.documentId,
+          overrideCloudConsentOnce: grantCloudConsentOnce,
+        );
+        ref.invalidate(aiUsageSummaryProvider);
+        response = aiResp.text;
+        if (aiResp.requiresCloudConsent && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: const Text('Cloud escalation needs permission before transmitting context.'),
+              action: SnackBarAction(
+                label: 'Allow Once',
+                onPressed: () => _sendMessage(grantCloudConsentOnce: true, retryQuery: query),
+              ),
+            ),
+          );
+        }
       }
     } catch (e) {
       response = 'Study AI Gateway encountered an error: $e';
