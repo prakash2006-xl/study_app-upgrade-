@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/database/task_repository.dart';
 import '../../../tasks/application/task_provider.dart';
@@ -172,7 +173,7 @@ class _TaskPanelState extends ConsumerState<TaskPanel> {
             const SizedBox(height: 12),
             Center(
               child: TextButton(
-                onPressed: () {},
+                onPressed: () => context.go('/tasks'),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [

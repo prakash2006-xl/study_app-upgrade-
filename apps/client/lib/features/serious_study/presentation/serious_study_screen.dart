@@ -20,6 +20,7 @@ import '../application/annotation_provider.dart';
 import '../../../core/database/annotation_repository.dart';
 import '../../../shared/drawing/color_mixer_sheet.dart';
 import '../../../shared/drawing/study_brush.dart';
+import '../../../shared/widgets/study_ui.dart';
 
 enum DrawingTool { pen, highlighter, eraser, sticky_note, bookmark, rectangle, circle, line, arrow, triangle, star }
 
@@ -85,7 +86,8 @@ class SeriousStudyScreen extends ConsumerStatefulWidget {
 }
 
 class _SeriousStudyScreenState extends ConsumerState<SeriousStudyScreen> {
-  late PdfController _pdfController;
+  PdfController? _pdfController;
+  bool _missingFile = false;
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   
   final AiGatewayService _aiService = AiGatewayService();
@@ -122,17 +124,21 @@ class _SeriousStudyScreenState extends ConsumerState<SeriousStudyScreen> {
     
     _audioRecorder = AudioRecorder();
     _audioPlayer = AudioPlayer();
-    
-    _pdfController = PdfController(
-      document: widget.filePath != null 
-          ? PdfDocument.openFile(widget.filePath!)
-          : PdfDocument.openAsset('assets/sample.pdf'),
-    );
+
+    if (widget.filePath != null && !File(widget.filePath!).existsSync()) {
+      _missingFile = true;
+    } else {
+      _pdfController = PdfController(
+        document: widget.filePath != null
+            ? PdfDocument.openFile(widget.filePath!)
+            : PdfDocument.openAsset('assets/sample.pdf'),
+      );
+    }
   }
 
   @override
   void dispose() {
-    _pdfController.dispose();
+    _pdfController?.dispose();
     _chatController.dispose();
     _audioRecorder.dispose();
     _audioPlayer.dispose();
@@ -416,16 +422,27 @@ class _SeriousStudyScreenState extends ConsumerState<SeriousStudyScreen> {
             },
           ),
           IconButton(
-            icon: const Icon(Icons.mic),
-            tooltip: 'Voice Note',
-            onPressed: () {},
+            icon: Icon(
+              _isRecording ? Icons.stop_circle_rounded : Icons.mic,
+              color: _isRecording ? Colors.redAccent : null,
+            ),
+            tooltip: _isRecording ? 'Stop & Send Voice Note' : 'Record Voice Note',
+            onPressed: _isRecording ? _stopRecordingAndSend : _startRecording,
           ),
         ],
       ),
-      body: Stack(
+      body: _missingFile || _pdfController == null
+          ? StudyErrorState(
+              title: 'Document File Unavailable',
+              message:
+                  'This study document could not be loaded from disk (${widget.filePath ?? "unknown path"}).',
+              actionLabel: 'Back to Library',
+              onRetry: () => Navigator.of(context).maybePop(),
+            )
+          : Stack(
         children: [
           PdfView(
-            controller: _pdfController,
+            controller: _pdfController!,
             scrollDirection: Axis.vertical,
             onPageChanged: (page) {
               setState(() => _currentPage = page);
@@ -433,6 +450,12 @@ class _SeriousStudyScreenState extends ConsumerState<SeriousStudyScreen> {
             physics: _isDrawingMode ? const NeverScrollableScrollPhysics() : null,
             builders: PdfViewBuilders<DefaultBuilderOptions>(
               options: const DefaultBuilderOptions(),
+              errorBuilder: (context, error) => StudyErrorState(
+                title: 'Unable to Render PDF',
+                message: 'Failed to open PDF document: $error',
+                actionLabel: 'Back to Library',
+                onRetry: () => Navigator.of(context).maybePop(),
+              ),
               pageBuilder: (context, Future<PdfPageImage> pageImage, int index, PdfDocument document) {
                 final pageNumber = index + 1;
                 return PhotoViewGalleryPageOptions.customChild(

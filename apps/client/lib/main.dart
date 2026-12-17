@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/routing/app_router.dart';
+import 'core/theme/app_preferences.dart';
 import 'core/theme/theme.dart';
 import 'core/filesystem/filesystem_service.dart';
 
@@ -25,12 +26,13 @@ class PersonalLearningOS extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(goRouterProvider);
+    final prefs = ref.watch(appPreferencesProvider);
 
     return MaterialApp.router(
       title: 'Personal Learning OS',
       theme: AntigravityTheme.lightTheme,
       darkTheme: AntigravityTheme.darkTheme,
-      themeMode: ThemeMode.system,
+      themeMode: prefs.themeMode,
       routerConfig: router,
     );
   }

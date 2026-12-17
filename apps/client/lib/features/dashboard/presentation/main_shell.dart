@@ -49,7 +49,7 @@ class MainShell extends StatelessWidget {
           : Column(
               children: [
                 AppBar(
-                  title: const Text('PLOS', style: TextStyle(fontWeight: FontWeight.bold)),
+                  title: const Text('Study Mastery', style: TextStyle(fontWeight: FontWeight.bold)),
                   leading: Builder(
                     builder: (context) => IconButton(
                       icon: const Icon(Icons.menu),

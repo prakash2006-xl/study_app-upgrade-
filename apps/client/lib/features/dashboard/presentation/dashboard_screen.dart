@@ -26,6 +26,7 @@ class DashboardScreen extends StatelessWidget {
           builder: (context, constraints) {
             final bool isDesktop = constraints.maxWidth >= 1150;
             final bool isTablet = constraints.maxWidth >= 650 && constraints.maxWidth < 1150;
+            final double hPad = (isDesktop || isTablet) ? 24.0 : 14.0;
 
             return CustomScrollView(
               slivers: [
@@ -38,23 +39,23 @@ class DashboardScreen extends StatelessWidget {
                 const SliverToBoxAdapter(
                   child: SummaryCardsRow(),
                 ),
-                const SliverToBoxAdapter(child: SizedBox(height: 16)),
-                const SliverPadding(
-                  padding: EdgeInsets.symmetric(horizontal: 24.0),
-                  sliver: SliverToBoxAdapter(
+                const SliverToBoxAdapter(child: SizedBox(height: 14)),
+                SliverPadding(
+                  padding: EdgeInsets.symmetric(horizontal: hPad),
+                  sliver: const SliverToBoxAdapter(
                     child: SeriousStudyTile(),
                   ),
                 ),
-                const SliverToBoxAdapter(child: SizedBox(height: 16)),
+                const SliverToBoxAdapter(child: SizedBox(height: 14)),
                 SliverPadding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                  padding: EdgeInsets.symmetric(horizontal: hPad),
                   sliver: SliverToBoxAdapter(
-                    child: isDesktop 
-                        ? _buildDesktopLayout() 
+                    child: isDesktop
+                        ? _buildDesktopLayout()
                         : (isTablet ? _buildTabletLayout() : _buildMobileLayout()),
                   ),
                 ),
-                const SliverToBoxAdapter(child: SizedBox(height: 32)),
+                const SliverToBoxAdapter(child: SizedBox(height: 24)),
               ],
             );
           },

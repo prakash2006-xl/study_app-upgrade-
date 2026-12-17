@@ -1,7 +1,7 @@
 # Preservation Baseline — Study Mastery
 
 **Updated:** 2026-12-17  
-**Execution Status:** Phase 11 Controlled In-App AI Automation (`VERIFIED`, ready for Phase 12 upon approval)
+**Execution Status:** Phase 12 Complete UI/UX Redesign & Navigation Quality (`VERIFIED`, ready for Phase 13 upon approval)
 
 ---
 
@@ -9,11 +9,12 @@
 
 - **Repository Path:** `/home/prakash/main/studyapp`
 - **Branch:** `main` tracking `origin` (`https://github.com/prakash2006-xl/study_app-upgrade-.git`)
-- **Rollback Checkpoints:** `0b16a19` (Phase 0), `404394a` (Phase 1), `d12d17b` (Phase 2), `162a872` (Phase 3), `c647f98` (Phase 4), `39b941f` (Phase 5), `31b079b` (Phase 6), `01b0f7e` (Phase 7), `73bc700` (Phase 8), `3d2701d` (Phase 9), `aeddc7d` (Phase 10), `fc8a689` (Phase 11)
-- **Phase 11 Changes (`fc8a689`):**
-  - Controlled Automation OS (`lib/core/automation/*`): `automation_models.dart`, `automation_audit_logger.dart`, `automation_permission_manager.dart`, `controlled_tool_registry.dart`, `automation_action_executor.dart` (`AgentPlanner` + `AutomationActionExecutor`)
-  - UI & Routing Integration: `automation_screen.dart` (`/automation`), `app_router.dart`, `settings_screen.dart`, `global_ai_chat.dart` (`/action ` automation support + explicit `AlertDialog` approval gate)
-  - Phase 11 verification suite (`test/controlled_automation_test.dart`)
+- **Rollback Checkpoints:** `0b16a19` (Phase 0), `404394a` (Phase 1), `d12d17b` (Phase 2), `162a872` (Phase 3), `c647f98` (Phase 4), `39b941f` (Phase 5), `31b079b` (Phase 6), `01b0f7e` (Phase 7), `73bc700` (Phase 8), `3d2701d` (Phase 9), `aeddc7d` (Phase 10), `fc8a689` / `a4df21a` (Phase 11)
+- **Phase 12 Changes (Ready to Commit Upon Verification):**
+  - Design System & Preferences: `lib/core/theme/theme.dart`, `lib/core/theme/app_preferences.dart`, `lib/shared/widgets/study_ui.dart`, `lib/main.dart`
+  - Navigation & Resource Fallbacks: `lib/core/routing/app_router.dart` (`errorBuilder`), `lib/features/serious_study/presentation/serious_study_screen.dart` (missing PDF & `errorBuilder` fallback + voice note toggle)
+  - Live Interactive Controls & Compact Layout Polish: `premium_sidebar.dart`, `top_header.dart`, `focus_timer.dart`, `schedule_panel.dart`, `task_panel.dart`, `dashboard_screen.dart`, `main_shell.dart`, `settings_screen.dart`
+  - Phase 12 verification suite (`test/ui_navigation_quality_test.dart`)
 
 ---
 
@@ -30,11 +31,11 @@
 
 ---
 
-## 3. Verified Phase 11 Build & Test Results
+## 3. Verified Phase 12 Build & Test Results
 
-- **`flutter analyze --no-fatal-infos --no-fatal-warnings`:** Exit `0` (`0` errors; `199` info/warning lints).
-- **`flutter test` (Full Suite):** **`48 / 48` passed (`0` failures)** across all 14 test files (`upgrades_test.dart`, `database_migration_test.dart`, `family_insights_test.dart`, `widget_test.dart`, `metadata_manifest_test.dart`, `document_ingestion_test.dart`, `rag_engine_test.dart`, `ai_gateway_test.dart`, `model_marketplace_test.dart`, `local_tutor_test.dart`, `learning_os_test.dart`, `student_intelligence_test.dart`, `knowledge_graph_syllabus_test.dart`, `controlled_automation_test.dart`).
-- **`flutter build apk --debug`:** Exit `0` -> `apps/client/build/app/outputs/flutter-apk/app-debug.apk` (`29.6s`).
+- **`flutter analyze --no-fatal-infos --no-fatal-warnings`:** Exit `0` (`0` errors; `198` info/warning lints).
+- **`flutter test` (Full Suite):** **`53 / 53` passed (`0` failures)** across all 15 test files (`upgrades_test.dart`, `database_migration_test.dart`, `family_insights_test.dart`, `widget_test.dart`, `metadata_manifest_test.dart`, `document_ingestion_test.dart`, `rag_engine_test.dart`, `ai_gateway_test.dart`, `model_marketplace_test.dart`, `local_tutor_test.dart`, `learning_os_test.dart`, `student_intelligence_test.dart`, `knowledge_graph_syllabus_test.dart`, `controlled_automation_test.dart`, `ui_navigation_quality_test.dart`).
+- **`flutter build apk --debug`:** Exit `0` -> `apps/client/build/app/outputs/flutter-apk/app-debug.apk` (`29.7s`).
 
 ---
 

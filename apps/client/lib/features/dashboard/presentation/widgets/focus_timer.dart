@@ -11,11 +11,29 @@ class FocusTimer extends ConsumerStatefulWidget {
 }
 
 class _FocusTimerState extends ConsumerState<FocusTimer> {
+  static const List<({String label, int minutes})> _presets = [
+    (label: 'Pomodoro', minutes: 25),
+    (label: 'Short Break', minutes: 5),
+    (label: 'Deep Study', minutes: 50),
+  ];
+
+  int _presetIndex = 0;
   int _totalSeconds = 25 * 60;
   int _secondsRemaining = 25 * 60;
   bool _isRunning = false;
   Timer? _timer;
   DateTime? _startTime;
+
+  void _cyclePreset() {
+    _timer?.cancel();
+    setState(() {
+      _presetIndex = (_presetIndex + 1) % _presets.length;
+      _totalSeconds = _presets[_presetIndex].minutes * 60;
+      _secondsRemaining = _totalSeconds;
+      _isRunning = false;
+      _startTime = null;
+    });
+  }
 
   void _setCustomTime() async {
     final controller = TextEditingController(text: (_totalSeconds ~/ 60).toString());
@@ -151,7 +169,10 @@ class _FocusTimerState extends ConsumerState<FocusTimer> {
                     ),
                     const Text('Focus Time', style: TextStyle(fontSize: 12, color: Colors.grey)),
                     const SizedBox(height: 4),
-                    const Text('Pomodoro', style: TextStyle(fontSize: 10, color: Colors.blueAccent)),
+                    Text(
+                      _presets[_presetIndex].label,
+                      style: const TextStyle(fontSize: 10, color: Colors.blueAccent),
+                    ),
                   ],
                 ),
               ],
@@ -161,7 +182,8 @@ class _FocusTimerState extends ConsumerState<FocusTimer> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 IconButton(
-                  onPressed: () {}, // For skipping/modes
+                  tooltip: 'Switch timer mode',
+                  onPressed: _cyclePreset,
                   icon: const Icon(Icons.skip_next, color: Colors.grey),
                 ),
                 const SizedBox(width: 16),

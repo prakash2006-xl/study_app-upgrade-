@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
-class PremiumSidebar extends StatelessWidget {
+import '../../../../core/theme/app_preferences.dart';
+
+class PremiumSidebar extends ConsumerWidget {
   final int selectedIndex;
   final ValueChanged<int> onDestinationSelected;
 
@@ -10,44 +14,56 @@ class PremiumSidebar extends StatelessWidget {
     required this.onDestinationSelected,
   });
 
+  void _pushStandaloneRoute(BuildContext context, String route) {
+    final scaffoldState = Scaffold.maybeOf(context);
+    if (scaffoldState?.isDrawerOpen ?? false) {
+      Navigator.of(context).pop();
+    }
+    context.push(route);
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final prefs = ref.watch(appPreferencesProvider);
+    final theme = Theme.of(context);
+
     return Container(
-      width: 250,
-      color: Theme.of(context).scaffoldBackgroundColor,
+      width: 244,
+      color: theme.scaffoldBackgroundColor,
       child: Column(
         children: [
           // Header / Logo
           Padding(
-            padding: const EdgeInsets.only(top: 32.0, left: 24.0, bottom: 32.0, right: 16.0),
+            padding: const EdgeInsets.only(top: 24.0, left: 20.0, bottom: 20.0, right: 16.0),
             child: Row(
               children: [
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.primary,
+                    color: theme.colorScheme.primary,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(Icons.menu_book, color: Colors.white, size: 28),
+                  child: const Icon(Icons.menu_book, color: Colors.white, size: 24),
                 ),
                 const SizedBox(width: 12),
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'PLOS',
+                      const Text(
+                        'Study Mastery',
                         style: TextStyle(
-                          fontSize: 20,
+                          fontSize: 17,
                           fontWeight: FontWeight.bold,
-                          letterSpacing: 1.2,
+                          letterSpacing: 0.3,
                         ),
+                        overflow: TextOverflow.ellipsis,
                       ),
                       Text(
-                        'Your Learning OS',
+                        'Personal AI Learning OS',
                         style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.grey,
+                          fontSize: 11,
+                          color: theme.colorScheme.onSurfaceVariant,
                         ),
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -57,11 +73,11 @@ class PremiumSidebar extends StatelessWidget {
               ],
             ),
           ),
-          
+
           // Navigation Items
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
               children: [
                 _SidebarItem(
                   icon: Icons.dashboard_rounded,
@@ -117,6 +133,38 @@ class PremiumSidebar extends StatelessWidget {
                   isSelected: selectedIndex == 8,
                   onTap: () => onDestinationSelected(8),
                 ),
+                const Divider(height: 20),
+                Padding(
+                  padding: const EdgeInsets.only(left: 12, bottom: 6),
+                  child: Text(
+                    'AI & LEARNING STUDIO',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.9,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                _SidebarItem(
+                  icon: Icons.school_rounded,
+                  label: 'Learning OS',
+                  isSelected: false,
+                  onTap: () => _pushStandaloneRoute(context, '/learning_os'),
+                ),
+                _SidebarItem(
+                  icon: Icons.memory_rounded,
+                  label: 'Local Models',
+                  isSelected: false,
+                  onTap: () => _pushStandaloneRoute(context, '/models'),
+                ),
+                _SidebarItem(
+                  icon: Icons.verified_user_rounded,
+                  label: 'AI Automation',
+                  isSelected: false,
+                  onTap: () => _pushStandaloneRoute(context, '/automation'),
+                ),
+                const Divider(height: 20),
                 _SidebarItem(
                   icon: Icons.settings_rounded,
                   label: 'Settings',
@@ -132,38 +180,63 @@ class PremiumSidebar extends StatelessWidget {
               ],
             ),
           ),
-          
+
           // User Profile Footer
           Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surface,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.white.withOpacity(0.05)),
-              ),
-              child: Row(
-                children: [
-                  CircleAvatar(
-                    backgroundColor: Theme.of(context).colorScheme.primary,
-                    child: const Text('K', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+            padding: const EdgeInsets.all(14.0),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: () => onDestinationSelected(9),
+              child: Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surface,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: theme.colorScheme.outlineVariant.withValues(alpha: 0.35),
                   ),
-                  const SizedBox(width: 12),
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Kanav Arora', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                        Text('Free Plan', style: TextStyle(color: Colors.grey, fontSize: 12)),
-                      ],
+                ),
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 18,
+                      backgroundColor: theme.colorScheme.primary,
+                      child: Text(
+                        prefs.initials,
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                      ),
                     ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.more_vert, color: Colors.grey, size: 20),
-                    onPressed: () {},
-                  ),
-                ],
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            prefs.profileName,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                          ),
+                          Text(
+                            'Local-First OS',
+                            style: TextStyle(
+                              color: theme.colorScheme.onSurfaceVariant,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Profile & AI Settings',
+                      icon: Icon(
+                        Icons.tune_rounded,
+                        color: theme.colorScheme.onSurfaceVariant,
+                        size: 18,
+                      ),
+                      onPressed: () => onDestinationSelected(9),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -196,9 +269,10 @@ class _SidebarItemState extends State<_SidebarItem> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final color = widget.isSelected 
-        ? Colors.white 
-        : (_isHovered ? Colors.white : Colors.grey.shade400);
+    final inactiveColor = _isHovered
+        ? theme.colorScheme.onSurface
+        : theme.colorScheme.onSurfaceVariant;
+    final color = widget.isSelected ? Colors.white : inactiveColor;
 
     return MouseRegion(
       onEnter: (_) => setState(() => _isHovered = true),
@@ -206,28 +280,28 @@ class _SidebarItemState extends State<_SidebarItem> {
       child: GestureDetector(
         onTap: widget.onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          margin: const EdgeInsets.only(bottom: 8),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          duration: const Duration(milliseconds: 180),
+          margin: const EdgeInsets.only(bottom: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
-            color: widget.isSelected 
-                ? theme.colorScheme.primary 
-                : (_isHovered ? theme.colorScheme.surface : Colors.transparent),
+            color: widget.isSelected
+                ? theme.colorScheme.primary
+                : (_isHovered ? theme.colorScheme.surfaceContainerHighest : Colors.transparent),
             borderRadius: BorderRadius.circular(12),
             boxShadow: widget.isSelected
                 ? [
                     BoxShadow(
-                      color: theme.colorScheme.primary.withOpacity(0.4),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
+                      color: theme.colorScheme.primary.withValues(alpha: 0.35),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3),
                     )
                   ]
                 : [],
           ),
           child: Row(
             children: [
-              Icon(widget.icon, color: color, size: 22),
-              const SizedBox(width: 16),
+              Icon(widget.icon, color: color, size: 20),
+              const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   widget.label,
@@ -235,7 +309,7 @@ class _SidebarItemState extends State<_SidebarItem> {
                   style: TextStyle(
                     color: color,
                     fontWeight: widget.isSelected ? FontWeight.bold : FontWeight.w500,
-                    fontSize: 15,
+                    fontSize: 14,
                   ),
                 ),
               ),

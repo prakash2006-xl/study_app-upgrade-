@@ -4,62 +4,207 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/ai/ai_gateway_models.dart';
 import '../../../core/ai/study_ai_gateway.dart';
+import '../../../core/automation/automation_audit_logger.dart';
+import '../../../core/metadata/metadata_service.dart';
+import '../../../core/theme/app_preferences.dart';
+import '../../../shared/widgets/study_ui.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
+
+  Future<void> _showEditProfileDialog(
+    BuildContext context,
+    WidgetRef ref,
+    AppUiPreferences prefs,
+  ) async {
+    final nameController = TextEditingController(text: prefs.profileName);
+    final emailController = TextEditingController(text: prefs.profileEmail);
+
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Edit Learner Profile'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: nameController,
+              decoration: const InputDecoration(labelText: 'Display Name'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: emailController,
+              decoration: const InputDecoration(labelText: 'Email Address'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+
+    if (saved == true) {
+      ref.read(appPreferencesProvider.notifier).updateProfile(
+            name: nameController.text,
+            email: emailController.text,
+          );
+    }
+  }
+
+  Future<void> _syncLocalManifest(BuildContext context, WidgetRef ref) async {
+    try {
+      final metaService = await ref.read(metadataServiceProvider.future);
+      await metaService.exportManifestSnapshot();
+      ref.read(appPreferencesProvider.notifier).markManifestSynced();
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Local Knowledge Manifest synced & verified.')),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Manifest sync failed: $e')),
+        );
+      }
+    }
+  }
+
+  Future<void> _confirmClearTransientLogs(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Clear Automation Audit History?'),
+        content: const Text(
+          'This removes historical automation log entries older than now while preserving all imported documents, quizzes, flashcards, notes, and revision plans.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Clear Audit History'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      try {
+        final logger = await ref.read(automationAuditLoggerProvider.future);
+        final count = await logger.pruneOlderThan(DateTime.now().add(const Duration(seconds: 1)));
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Cleared $count historical audit log entries safely.')),
+          );
+        }
+      } catch (e) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Could not clear logs: $e')),
+          );
+        }
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final aiConfig = ref.watch(aiGatewayConfigProvider);
     final usageAsync = ref.watch(aiUsageSummaryProvider);
+    final prefs = ref.watch(appPreferencesProvider);
+    final isDark = prefs.themeMode == ThemeMode.dark ||
+        (prefs.themeMode == ThemeMode.system &&
+            Theme.of(context).brightness == Brightness.dark);
+
+    final syncLabel = prefs.lastManifestSyncAt == null
+        ? 'Local SQLite + JSON snapshot'
+        : 'Synced at ${prefs.lastManifestSyncAt!.hour.toString().padLeft(2, '0')}:${prefs.lastManifestSyncAt!.minute.toString().padLeft(2, '0')}';
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Settings', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 24)),
+        title: const Text('Settings', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 22)),
       ),
       body: ListView(
-        padding: const EdgeInsets.all(24.0),
+        padding: const EdgeInsets.all(16.0),
         children: [
-          // Profile Section
-          Row(
-            children: [
-              CircleAvatar(
-                radius: 40,
-                backgroundColor: Theme.of(context).colorScheme.primary,
-                child: const Text('K', style: TextStyle(fontSize: 32, color: Colors.white, fontWeight: FontWeight.bold)),
+          // Profile Card
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 26,
+                    backgroundColor: Theme.of(context).colorScheme.primary,
+                    child: Text(
+                      prefs.initials,
+                      style: const TextStyle(
+                        fontSize: 20,
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          prefs.profileName,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          prefs.profileEmail,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  FilledButton(
+                    onPressed: () => _showEditProfileDialog(context, ref, prefs),
+                    child: const Text('Edit Profile'),
+                  ),
+                ],
               ),
-              const SizedBox(width: 24),
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Kavin', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-                    SizedBox(height: 4),
-                    Text('kavin@example.com', style: TextStyle(color: Colors.grey)),
-                  ],
-                ),
-              ),
-              FilledButton(
-                onPressed: () {},
-                child: const Text('Edit Profile'),
-              )
-            ],
+            ),
           ),
-          const SizedBox(height: 40),
+          const SizedBox(height: 18),
 
-          _buildSectionHeader('Parental Monitoring & Privacy'),
+          const StudySectionHeader(title: 'Parental Monitoring & Privacy'),
           Card(
             margin: const EdgeInsets.only(bottom: 8),
             child: ListTile(
               leading: const Icon(Icons.family_restroom_rounded, color: Colors.purpleAccent),
               title: const Text('Family Insights', style: TextStyle(fontWeight: FontWeight.w500)),
-              subtitle: const Text('Local parental activity monitoring, screen time & privacy controls', style: TextStyle(fontSize: 12)),
+              subtitle: const Text(
+                'Local parental activity monitoring, screen time & privacy controls',
+                style: TextStyle(fontSize: 12),
+              ),
               trailing: const Icon(Icons.chevron_right, color: Colors.grey),
               onTap: () => context.go('/family_insights'),
             ),
           ),
-          const SizedBox(height: 24),
-          
-          _buildSectionHeader('Hybrid AI Gateway & Privacy'),
+          const SizedBox(height: 16),
+
+          const StudySectionHeader(title: 'Hybrid AI Gateway & Privacy'),
           Card(
             margin: const EdgeInsets.only(bottom: 8),
             child: Padding(
@@ -150,57 +295,120 @@ class SettingsScreen extends ConsumerWidget {
               onTap: () => context.push('/automation'),
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
 
-          _buildSectionHeader('App Settings'),
-          _buildSettingsTile(Icons.dark_mode, 'Dark Mode', true),
-          _buildSettingsTile(Icons.notifications, 'Notifications', true),
-          _buildSettingsTile(Icons.volume_up, 'Sound Effects', true),
-          const SizedBox(height: 24),
-          
-          _buildSectionHeader('Data & Privacy'),
-          _buildSettingsActionTile(Icons.cloud_sync, 'Sync Data', 'Last synced: 2 mins ago'),
-          _buildSettingsActionTile(Icons.download, 'Export Data', 'Export to PDF/JSON'),
-          _buildSettingsActionTile(Icons.delete_forever, 'Clear App Data', 'Warning: Irreversible', isDestructive: true),
-          const SizedBox(height: 24),
-          
-          _buildSectionHeader('About'),
-          _buildSettingsActionTile(Icons.info_outline, 'Version', '1.0.0 (Build 42)'),
-          _buildSettingsActionTile(Icons.policy, 'Privacy Policy', ''),
+          const StudySectionHeader(title: 'App Settings'),
+          Card(
+            margin: const EdgeInsets.only(bottom: 8),
+            child: SwitchListTile(
+              secondary: const Icon(Icons.dark_mode),
+              title: const Text('Dark Mode', style: TextStyle(fontWeight: FontWeight.w500)),
+              value: isDark,
+              onChanged: (val) => ref
+                  .read(appPreferencesProvider.notifier)
+                  .setThemeMode(val ? ThemeMode.dark : ThemeMode.light),
+            ),
+          ),
+          Card(
+            margin: const EdgeInsets.only(bottom: 8),
+            child: SwitchListTile(
+              secondary: const Icon(Icons.notifications),
+              title: const Text('Notifications', style: TextStyle(fontWeight: FontWeight.w500)),
+              value: prefs.notificationsEnabled,
+              onChanged: (val) =>
+                  ref.read(appPreferencesProvider.notifier).setNotifications(val),
+            ),
+          ),
+          Card(
+            margin: const EdgeInsets.only(bottom: 8),
+            child: SwitchListTile(
+              secondary: const Icon(Icons.volume_up),
+              title: const Text('Sound Effects', style: TextStyle(fontWeight: FontWeight.w500)),
+              value: prefs.soundEffectsEnabled,
+              onChanged: (val) =>
+                  ref.read(appPreferencesProvider.notifier).setSoundEffects(val),
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          const StudySectionHeader(title: 'Data & Privacy'),
+          _buildActionTile(
+            icon: Icons.cloud_sync,
+            title: 'Sync Knowledge Manifest',
+            subtitle: syncLabel,
+            onTap: () => _syncLocalManifest(context, ref),
+          ),
+          _buildActionTile(
+            icon: Icons.download,
+            title: 'Export Data Snapshot',
+            subtitle: 'Export manifest or analytics in AI Automation Center',
+            onTap: () => context.push('/automation'),
+          ),
+          _buildActionTile(
+            icon: Icons.delete_sweep_outlined,
+            title: 'Clear Historical Audit Logs',
+            subtitle: 'Safely prune action logs while keeping all study materials',
+            isDestructive: true,
+            onTap: () => _confirmClearTransientLogs(context, ref),
+          ),
+          const SizedBox(height: 16),
+
+          const StudySectionHeader(title: 'About'),
+          _buildActionTile(
+            icon: Icons.info_outline,
+            title: 'Version',
+            subtitle: 'Study Mastery 1.0.0 (Local-First Learning OS)',
+            onTap: () {
+              showAboutDialog(
+                context: context,
+                applicationName: 'Study Mastery',
+                applicationVersion: '1.0.0',
+                children: const [
+                  Text('Local-first Personal AI Learning OS powered by Flutter, SQLite, Local RAG, and Hybrid AI.'),
+                ],
+              );
+            },
+          ),
+          _buildActionTile(
+            icon: Icons.policy,
+            title: 'Privacy Policy',
+            subtitle: 'Local-first storage & explicit cloud consent',
+            onTap: () {
+              showDialog(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  title: const Text('Local-First Privacy Policy'),
+                  content: const Text(
+                    'All imported documents, notes, quiz history, and metadata stay in app-private storage on your device. Cloud escalation and external exports only occur with explicit user permission.',
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text('Close'),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildSectionHeader(String title) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16.0),
-      child: Text(
-        title,
-        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.grey),
-      ),
-    );
-  }
-
-  Widget _buildSettingsTile(IconData icon, String title, bool value) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: SwitchListTile(
-        secondary: Icon(icon),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w500)),
-        value: value,
-        onChanged: (val) {},
-      ),
-    );
-  }
-
-  Widget _buildSettingsActionTile(IconData icon, String title, String subtitle, {bool isDestructive = false}) {
+  Widget _buildActionTile({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+    bool isDestructive = false,
+  }) {
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
         leading: Icon(icon, color: isDestructive ? Colors.redAccent : null),
         title: Text(
-          title, 
+          title,
           style: TextStyle(
             fontWeight: FontWeight.w500,
             color: isDestructive ? Colors.redAccent : null,
@@ -208,7 +416,7 @@ class SettingsScreen extends ConsumerWidget {
         ),
         subtitle: subtitle.isNotEmpty ? Text(subtitle, style: const TextStyle(fontSize: 12)) : null,
         trailing: const Icon(Icons.chevron_right, color: Colors.grey),
-        onTap: () {},
+        onTap: onTap,
       ),
     );
   }

@@ -19,10 +19,21 @@ import '../../features/learning_os/presentation/learning_os_screen.dart';
 import '../../features/automation/presentation/automation_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/family_insights/presentation/family_insights_screen.dart';
+import '../../shared/widgets/study_ui.dart';
 
 final goRouterProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: '/',
+    errorBuilder: (context, state) => Scaffold(
+      appBar: AppBar(title: const Text('Page Not Found')),
+      body: StudyErrorState(
+        title: 'Route Not Found',
+        message:
+            'The requested page (${state.uri.path}) could not be found or is no longer available.',
+        actionLabel: 'Back to Dashboard',
+        onRetry: () => context.go('/'),
+      ),
+    ),
     routes: [
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {

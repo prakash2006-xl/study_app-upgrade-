@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../application/dashboard_provider.dart';
 
@@ -109,7 +110,7 @@ class SchedulePanel extends ConsumerWidget {
             const SizedBox(height: 12),
             Center(
               child: TextButton(
-                onPressed: () {},
+                onPressed: () => context.go('/calendar'),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
