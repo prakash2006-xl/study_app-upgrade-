@@ -75,7 +75,7 @@ class SummaryCardsRow extends ConsumerWidget {
     final studyTimeStr = hours > 0 ? '${hours}h ${mins}m' : '${mins}m';
 
     return SizedBox(
-      height: 180,
+      height: 188,
       child: ListView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 24.0),
@@ -128,82 +128,93 @@ class _ClockCardState extends State<ClockCard> {
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(20.0),
+        padding: const EdgeInsets.all(16.0),
         child: Row(
           children: [
             // Expanded text section
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    '"',
-                    style: TextStyle(fontSize: 24, color: Colors.grey, height: 0.5),
-                  ),
-                  const Text(
-                    'Small daily progress\nleads to big results.',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text('– Keep Learning 🚀', style: TextStyle(fontSize: 12, color: Colors.grey)),
-                ],
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      '"',
+                      style: TextStyle(fontSize: 22, color: Colors.grey, height: 0.6),
+                    ),
+                    const Text(
+                      'Small daily progress\nleads to big results.',
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+                    ),
+                    const SizedBox(height: 6),
+                    const Text('– Keep Learning 🚀', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                  ],
+                ),
               ),
             ),
-            
+
             // Analog Clock placeholder (or simple circle)
             Container(
-              width: 80,
-              height: 80,
+              width: 72,
+              height: 72,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(color: Theme.of(context).colorScheme.primary, width: 3),
               ),
-              child: const Icon(Icons.access_time, size: 40, color: Colors.white54), // Simplified analog clock
+              child: const Icon(Icons.access_time, size: 36, color: Colors.white54),
             ),
-            const SizedBox(width: 24),
-            
+            const SizedBox(width: 20),
+
             // Digital Time
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    Text(
-                      timeStr,
-                      style: const TextStyle(fontSize: 42, fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      amPmStr,
-                      style: const TextStyle(fontSize: 18, color: Colors.grey),
-                    ),
-                  ],
-                ),
-                Text(
-                  dateStr,
-                  style: const TextStyle(fontSize: 14, color: Colors.grey),
-                ),
-                const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.primary.withOpacity(0.2),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Row(
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
                     children: [
-                      Icon(Icons.schedule, size: 14, color: Theme.of(context).colorScheme.primary),
+                      Text(
+                        timeStr,
+                        style: const TextStyle(fontSize: 38, fontWeight: FontWeight.bold),
+                      ),
                       const SizedBox(width: 4),
                       Text(
-                        'Study Time Today 3h 24m',
-                        style: TextStyle(fontSize: 10, color: Theme.of(context).colorScheme.primary),
+                        amPmStr,
+                        style: const TextStyle(fontSize: 16, color: Colors.grey),
                       ),
                     ],
                   ),
-                )
-              ],
+                  Text(
+                    dateStr,
+                    style: const TextStyle(fontSize: 13, color: Colors.grey),
+                  ),
+                  const SizedBox(height: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.primary.withOpacity(0.2),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.schedule, size: 14, color: Theme.of(context).colorScheme.primary),
+                        const SizedBox(width: 4),
+                        Text(
+                          'Study Time Today 3h 24m',
+                          style: TextStyle(fontSize: 10, color: Theme.of(context).colorScheme.primary),
+                        ),
+                      ],
+                    ),
+                  )
+                ],
+              ),
             )
           ],
         ),

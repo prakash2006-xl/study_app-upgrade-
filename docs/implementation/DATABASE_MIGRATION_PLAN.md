@@ -2,8 +2,8 @@
 
 **Date:** 2026-12-17  
 **Authoritative Store:** SQLite (`<appDocDir>/LearningOS_Data/database.sqlite`)  
-**Current Schema Version:** `4`  
-**Status:** `PLANNING (Awaiting Phase 1 Approval)`
+**Current Schema Version:** `5` (upgraded from `4` via additive migration)  
+**Status:** `v4 -> v5 IMPLEMENTED & VERIFIED (v5 -> v6 planned for Phases 7–9)`
 
 ---
 

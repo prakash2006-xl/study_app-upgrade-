@@ -228,12 +228,15 @@ class _SidebarItemState extends State<_SidebarItem> {
             children: [
               Icon(widget.icon, color: color, size: 22),
               const SizedBox(width: 16),
-              Text(
-                widget.label,
-                style: TextStyle(
-                  color: color,
-                  fontWeight: widget.isSelected ? FontWeight.bold : FontWeight.w500,
-                  fontSize: 15,
+              Expanded(
+                child: Text(
+                  widget.label,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: color,
+                    fontWeight: widget.isSelected ? FontWeight.bold : FontWeight.w500,
+                    fontSize: 15,
+                  ),
                 ),
               ),
             ],

@@ -1,4 +1,4 @@
-import 'dart:convert';
+import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:personal_learning_os_client/core/database/database_service.dart';
@@ -160,22 +160,18 @@ void main() {
   databaseFactory = databaseFactoryFfi;
 
   late Database db;
-  late SqliteFamilyInsightsRepository repository;
 
   setUp(() async {
     db = await databaseFactory.openDatabase(
       inMemoryDatabasePath,
       options: OpenDatabaseOptions(
         version: 4,
-        onCreate: (db, version) async {
-          // Creates v3 schema then v4 schema as in DatabaseService
-          await DatabaseService.database; // triggers init if needed
+        singleInstance: false,
+        onCreate: (database, version) async {
+          await DatabaseService.createV4SchemaForTesting(database);
         },
       ),
     );
-    // Explicitly run schema initialization on this in-memory instance
-    final createSchemaMethod = DatabaseService.database;
-    // We can directly open database with DatabaseService._createSchema logic
   });
 
   tearDown(() async {
@@ -188,6 +184,7 @@ void main() {
         inMemoryDatabasePath,
         options: OpenDatabaseOptions(
           version: 4,
+          singleInstance: false,
           onCreate: (database, version) async {
             // Test full create
             await database.execute('''
@@ -314,10 +311,13 @@ void main() {
 
     test('Migration from v3 to v4 adds all 9 tables preserving existing data', () async {
       // Step 1: Open v3 database with existing tables and mock study session
+      final tempDir = await Directory.systemTemp.createTemp('fi_v3_v4_');
+      final dbPath = '${tempDir.path}/fi_migration.sqlite';
       final v3Db = await databaseFactory.openDatabase(
-        inMemoryDatabasePath,
+        dbPath,
         options: OpenDatabaseOptions(
           version: 3,
+          singleInstance: false,
           onCreate: (database, version) async {
             await database.execute('''
               CREATE TABLE study_sessions (
@@ -346,9 +346,10 @@ void main() {
 
       // Step 2: Open with v4 and simulate upgrade
       final v4Db = await databaseFactory.openDatabase(
-        inMemoryDatabasePath,
+        dbPath,
         options: OpenDatabaseOptions(
           version: 4,
+          singleInstance: false,
           onUpgrade: (database, oldVersion, newVersion) async {
             if (oldVersion < 4) {
               await database.execute('''
@@ -376,6 +377,9 @@ void main() {
       expect(devTable.isNotEmpty, isTrue);
 
       await v4Db.close();
+      if (await tempDir.exists()) {
+        await tempDir.delete(recursive: true);
+      }
     });
   });
 
@@ -388,6 +392,7 @@ void main() {
         inMemoryDatabasePath,
         options: OpenDatabaseOptions(
           version: 4,
+          singleInstance: false,
           onCreate: (database, version) async {
             await database.execute('''
               CREATE TABLE IF NOT EXISTS app_usage_events (
@@ -572,6 +577,7 @@ void main() {
         inMemoryDatabasePath,
         options: OpenDatabaseOptions(
           version: 4,
+          singleInstance: false,
           onCreate: (database, version) async {
             await database.execute('''
               CREATE TABLE IF NOT EXISTS device_activity (

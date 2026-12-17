@@ -96,8 +96,7 @@ class AnnotationRepository {
   }
 }
 
-final annotationRepositoryProvider = Provider<AnnotationRepository>((ref) {
-  final db = ref.watch(databaseProvider).value;
-  if (db == null) throw Exception('Database not initialized');
+final annotationRepositoryProvider = FutureProvider<AnnotationRepository>((ref) async {
+  final db = await ref.watch(databaseProvider.future);
   return AnnotationRepository(db);
 });

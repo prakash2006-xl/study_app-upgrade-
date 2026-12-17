@@ -1,7 +1,7 @@
 # Implementation Status — Study Mastery
 
 **Last Updated:** 2026-12-17  
-**Current Branch:** `main` (`95d7833` + verified pre-directive upgrades)
+**Current Branch:** `main` (`0b16a19` + Phase 1 implementation in working tree)
 
 ---
 
@@ -9,10 +9,10 @@
 
 | Phase | Name | Status | Notes |
 |---|---|---|---|
-| **Pre-Directive** | User-Requested Immediate Upgrades (Multi-file/folder import, Spotify Connect, 14 Brushes & Color Mixer) | **COMPLETED & VERIFIED (Dart/Unit/Widget)** | `8/8` tests pass in `test/upgrades_test.dart`; `0` analyzer errors. Android APK compile pending JDK 21 completion (`task-499`). |
-| **Phase 0** | Repository Audit & Preservation Baseline | **COMPLETED** | All 8 docs under `docs/implementation/` created/updated; UI/navigation/DB/test findings recorded. **Awaiting user approval before Phase 1.** |
-| **Phase 1** | Foundation & Database Evolution (SQLite v5, backups, pre-existing test fixes, secret cleanup) | **AWAITING APPROVAL** | Schema evolution plan ready in `DATABASE_MIGRATION_PLAN.md`. |
-| **Phase 2** | Local Metadata & Knowledge Manifest Engine | **NOT STARTED** | Depends on Phase 1 |
+| **Pre-Directive** | User-Requested Immediate Upgrades (Multi-file/folder import, Spotify Connect, 14 Brushes & Color Mixer) | **COMPLETED & VERIFIED** | `8/8` tests pass in `test/upgrades_test.dart`; Android APK build verified (`app-debug.apk`, 191M). |
+| **Phase 0** | Repository Audit & Preservation Baseline | **COMPLETED & VERIFIED** | All 8 docs under `docs/implementation/` created and baseline committed at `0b16a19`. |
+| **Phase 1** | Foundation & Database Evolution (SQLite v5, backups, pre-existing test fixes, secret cleanup) | **COMPLETED & VERIFIED** | SQLite `v4 -> v5` additive migration (`23` new v5 tables + `document_index` FTS5 + additive `ALTER TABLE` columns), DB backup/restore helpers, `PRAGMA foreign_keys = ON`, `GROQ_API_KEY` secret removed, AGP `9.1.1` bumped, dashboard `RenderFlex` overflows fixed, **`23/23` `flutter test` pass**, `0` analyzer errors, `flutter build apk --debug` succeeded. **Awaiting user approval to start Phase 2.** |
+| **Phase 2** | Local Metadata & Knowledge Manifest Engine | **NOT STARTED** | Depends on Phase 1 (awaiting approval to begin) |
 | **Phase 3** | Document Intelligence & Import Engine (hashing, extractors, chunking, classification) | **NOT STARTED** | Depends on Phases 1–2 |
 | **Phase 4** | Complete Local RAG & Knowledge Retrieval Engine | **NOT STARTED** | Depends on Phases 1–3 |
 | **Phase 5** | Hybrid AI Gateway & Model Router | **NOT STARTED** | Depends on Phase 4 |

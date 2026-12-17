@@ -14,22 +14,25 @@ class TopHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          // Left Side
-          Column(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isNarrow = constraints.maxWidth < 620;
+          final leftSection = Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(Icons.trending_up, color: Theme.of(context).colorScheme.primary, size: 28),
                   const SizedBox(width: 12),
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
+                  Flexible(
+                    child: Text(
+                      title,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                 ],
@@ -43,10 +46,10 @@ class TopHeader extends StatelessWidget {
                 ),
               ),
             ],
-          ),
-          
-          // Right Side
-          Row(
+          );
+
+          final rightSection = Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
               const Text(
                 'Good Evening, Kavin 👋',
@@ -81,8 +84,28 @@ class TopHeader extends StatelessWidget {
                 ],
               ),
             ],
-          ),
-        ],
+          );
+
+          if (isNarrow) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                leftSection,
+                const SizedBox(height: 8),
+                rightSection,
+              ],
+            );
+          }
+
+          return Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(child: leftSection),
+              const SizedBox(width: 16),
+              rightSection,
+            ],
+          );
+        },
       ),
     );
   }

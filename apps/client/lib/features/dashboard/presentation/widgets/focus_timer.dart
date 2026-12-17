@@ -113,7 +113,7 @@ class _FocusTimerState extends ConsumerState<FocusTimer> {
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(20.0),
+        padding: const EdgeInsets.all(16.0),
         child: Column(
           children: [
             Row(
@@ -133,8 +133,8 @@ class _FocusTimerState extends ConsumerState<FocusTimer> {
               alignment: Alignment.center,
               children: [
                 SizedBox(
-                  width: 160,
-                  height: 160,
+                  width: 148,
+                  height: 148,
                   child: CircularProgressIndicator(
                     value: progress,
                     strokeWidth: 8,

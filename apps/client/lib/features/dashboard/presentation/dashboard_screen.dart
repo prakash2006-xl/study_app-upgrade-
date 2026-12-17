@@ -20,13 +20,13 @@ class DashboardScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool isDesktop = MediaQuery.of(context).size.width >= 1350;
-    final bool isTablet = MediaQuery.of(context).size.width >= 800 && MediaQuery.of(context).size.width < 1350;
-
     return Scaffold(
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
+            final bool isDesktop = constraints.maxWidth >= 1150;
+            final bool isTablet = constraints.maxWidth >= 650 && constraints.maxWidth < 1150;
+
             return CustomScrollView(
               slivers: [
                 const SliverToBoxAdapter(

@@ -156,8 +156,9 @@ class _KeepFocusedWidgetState extends State<KeepFocusedWidget> with SingleTicker
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(20.0),
+        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 14.0),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
@@ -200,7 +201,7 @@ class _KeepFocusedWidgetState extends State<KeepFocusedWidget> with SingleTicker
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 10),
             Row(
               children: [
                 GestureDetector(

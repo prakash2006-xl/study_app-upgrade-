@@ -1,35 +1,36 @@
 # Regression & Baseline Test Report — Study Mastery
 
 **Date:** 2026-12-17  
-**Baseline Commit:** `95d7833` + working-tree user-requested pre-directive upgrades (Library multi-file/folder import, Music Spotify Connect, Scribble/Serious Study brushes & Color Mixer)  
-**Test Environment:** Fedora Linux 45 x86_64, Flutter `3.50.3`, Dart `3.14.3`, `sqflite_common_ffi 2.4.2+1`
+**Checkpoint Commit:** `0b16a19` (Phase 0 Baseline) + Phase 1 Working Tree (`v5` schema, backup/restore, overflow fixes, secret cleanup)  
+**Test Environment:** Fedora Linux 45 x86_64, Flutter `3.50.3`, Dart `3.14.3`, Temurin JDK `21.0.13.1+2-LTS`, AGP `9.1.1`, `sqflite_common_ffi 2.4.2+1`
 
 ---
 
-## 1. Summary of Executed Checks
+## 1. Summary of Executed Checks (Phase 1 Verification)
 
 | Suite / Command | Scope | Result | Pass / Fail Count | Notes |
 |---|---|---|---|---|
-| `python3 -m py_compile` | `apps/ai_server/main.py`, `api/routes.py`, `core/*.py` | **PASSED** | 6 / 6 files | Syntax valid; server runtime blocked (Python deps not installed) |
-| `flutter analyze --no-fatal-infos --no-fatal-warnings` | `apps/client/lib/` & `test/` | **PASSED (0 errors)** | 0 errors | 167 total diagnostics across repo (0 errors; 0 warnings in new/modified upgrade files; pre-existing unused-import/local warnings in baseline files) |
-| `flutter test test/upgrades_test.dart` | Multi-file/folder import, Spotify models & MusicScreen, 14 brushes, Color Mixer, legacy Stroke JSON compat | **PASSED** | **8 / 8 passed** | Verified in isolation and inside full `flutter test` run |
-| `flutter test` (full suite) | `widget_test.dart` + `family_insights_test.dart` + `upgrades_test.dart` | **PARTIAL (`+11 -11`)** | **11 passed, 11 failed** | 8/8 `upgrades_test.dart` passed; 3/3 JSON/CSV export tests in `family_insights_test.dart` passed; 10 SQLite tests in `family_insights_test.dart` and 1 test in `widget_test.dart` failed due to pre-existing issues |
-| `flutter build apk --debug` | Android APK build | **FAILED (AGP gate / transient network)** | 0 / 1 | AGP `9.1.0` in `android/settings.gradle.kts` < Flutter `3.50.3` minimum `9.1.1`. Under Temurin JDK 21 with `--android-skip-build-dependency-validation`, `JdkImageTransform` passed and `CMake 3.22.1` installed, then `dl.google.com` failed on transient DNS/TLS errors fetching `aapt2`/`core-ktx-1.13.1.aar`. |
+| `python3 -m py_compile` | `apps/ai_server/core/config.py` and Python modules | **PASSED** | Exit `0` | Hardcoded `GROQ_API_KEY` removed (`Optional[str] = None`); `.env.example` added |
+| `flutter analyze --no-fatal-infos --no-fatal-warnings` | `apps/client/lib/` & `test/` | **PASSED (0 errors)** | `0` errors (`165` info/warning lints) | Verified after final edit |
+| `flutter test` (full suite) | `upgrades_test.dart` + `database_migration_test.dart` + `family_insights_test.dart` + `widget_test.dart` | **PASSED** | **`23 / 23` passed (`0` failed)** | `8/8` upgrades, `1/1` v4->v5 migration & backup/restore, `13/13` Family Insights, `1/1` MainShell widget navigation |
+| `flutter build apk --debug` | Android debug APK build (`assembleDebug`) | **PASSED** | **Exit `0`** | Built `build/app/outputs/flutter-apk/app-debug.apk` (`191M`) in `438.5s` |
 
 ---
 
-## 2. Pre-Existing Baseline Failures (Observed Before Any Phase 1+ Changes)
+## 2. Pre-Existing Baseline Issues Resolved in Phase 1
 
-1. **`apps/client/test/family_insights_test.dart` (10 failures):**
-   - Outer `setUp()` (`lines 165-179`) calls `databaseFactory.openDatabase(inMemoryDatabasePath, ...)` without `singleInstance: false`, and nested `group()` `setUp()` calls `openDatabase(inMemoryDatabasePath, version: 4)` which reuses the already-open `:memory:` instance without running `onCreate`, causing `no such table: device_activity` / `app_usage_events` / `study_sessions`.
-2. **`apps/client/test/widget_test.dart` (1 failure):**
-   - `TopHeader` (`top_header.dart:17`) overflows horizontally (`RenderFlex` overflow at `502.0px` width) in the default 800x600 test viewport.
-   - `tester.pumpAndSettle()` times out because `ClockCard` runs a 1-second `Timer.periodic` and `LibraryScreen` / `SummaryCardsRow` wait on unresolved async providers.
-   - Line 64 asserts stale text `'No documents in your library.'`, whereas `LibraryScreen` renders `'No documents or folders here.'`.
+1. **`apps/client/test/family_insights_test.dart` (previously 10 failures -> now `13/13` passing):**
+   - Added `singleInstance: false` on in-memory `sqflite_common_ffi` databases and fixed isolated temp-file setup for `v3 -> v4` migration test.
+2. **`apps/client/test/widget_test.dart` + Dashboard widgets (previously failing -> now `1/1` passing):**
+   - Fixed `RenderFlex` layout overflows across `DashboardScreen` (switched layout breakpoint from `MediaQuery.of(context).size.width` to `constraints.maxWidth`), `TopHeader`, `SummaryCardsRow`, `PremiumSidebar`, `SeriousStudyTile`, `FocusTimer`, and `KeepFocused`.
+   - Updated stale Library assertion text to `'No documents or folders here.'` and mocked `FolderNotifier` + dashboard notifiers (`AlarmNotifier`, `StudySessionNotifier`, `ScheduleItemNotifier`, `QuickNoteNotifier`, `ActivityLogNotifier`) to prevent fakeAsync `sqflite` lock timers in widget tests.
+3. **Android Build Gate & Java Toolchain (previously blocked -> now `app-debug.apk` built):**
+   - Bumped `com.android.application` from `9.1.0` to `9.1.1` in `apps/client/android/settings.gradle.kts` under Temurin JDK `21.0.13.1+2-LTS`.
+4. **Hardcoded API Key Security Risk (`apps/ai_server/core/config.py` -> resolved):**
+   - Removed literal `GROQ_API_KEY` default and created `apps/ai_server/.env.example`.
 
 ---
 
-## 3. Regressions Introduced by Current Pre-Directive Upgrades
+## 3. Regressions Introduced
 
-- **None detected** in `upgrades_test.dart` (`8/8` pass) or `flutter analyze` (`0` errors).
-- **Android APK compile verification** remains **PENDING** until JDK 21 completes installation and `assembleDebug` runs cleanly.
+- **None detected.** All 23 unit, migration, Family Insights, upgrade, and widget navigation tests pass, `flutter analyze` reports 0 errors, and `app-debug.apk` compiles cleanly.

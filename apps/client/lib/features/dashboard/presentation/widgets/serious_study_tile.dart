@@ -97,133 +97,144 @@ class SeriousStudyTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    
-    return Row(
-      children: [
-        // Serious Study Button
-        Expanded(
-          child: InkWell(
-            onTap: () => _showDocumentPicker(context, ref),
-            borderRadius: BorderRadius.circular(16),
-            child: Container(
-              height: 100,
+
+    final seriousCard = InkWell(
+      onTap: () => _showDocumentPicker(context, ref),
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 100),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              theme.colorScheme.primary.withOpacity(0.8),
+              theme.colorScheme.primary.withOpacity(0.5),
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: theme.colorScheme.primary.withOpacity(0.2),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            )
+          ],
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    theme.colorScheme.primary.withOpacity(0.8),
-                    theme.colorScheme.primary.withOpacity(0.5),
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: [
-                  BoxShadow(
-                    color: theme.colorScheme.primary.withOpacity(0.2),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
-                  )
-                ],
+                color: Colors.white.withOpacity(0.2),
+                shape: BoxShape.circle,
               ),
-              padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 20.0),
-              child: Row(
+              child: const Icon(Icons.psychology, color: Colors.white, size: 28),
+            ),
+            const SizedBox(width: 16),
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.2),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(Icons.psychology, color: Colors.white, size: 32),
+                  Text(
+                    'Serious Study',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
                   ),
-                  const SizedBox(width: 20),
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          'Serious Study',
-                          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white),
-                        ),
-                        SizedBox(height: 4),
-                        Text(
-                          'Enter deep work mode.',
-                          style: TextStyle(fontSize: 13, color: Colors.white70),
-                        ),
-                      ],
-                    ),
+                  SizedBox(height: 4),
+                  Text(
+                    'Enter deep work mode.',
+                    style: TextStyle(fontSize: 13, color: Colors.white70),
                   ),
-                  const Icon(Icons.arrow_forward_ios, color: Colors.white, size: 24),
                 ],
               ),
             ),
-          ),
+            const Icon(Icons.arrow_forward_ios, color: Colors.white, size: 20),
+          ],
         ),
-        const SizedBox(width: 16),
-        // Scribble Button
-        Expanded(
-          child: InkWell(
-            onTap: () {
-              context.push('/scribble');
-            },
-            borderRadius: BorderRadius.circular(16),
-            child: Container(
-              height: 100,
+      ),
+    );
+
+    final scribbleCard = InkWell(
+      onTap: () {
+        context.push('/scribble');
+      },
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 100),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              theme.colorScheme.tertiary.withOpacity(0.8),
+              theme.colorScheme.tertiary.withOpacity(0.5),
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: theme.colorScheme.tertiary.withOpacity(0.2),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            )
+          ],
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    theme.colorScheme.tertiary.withOpacity(0.8),
-                    theme.colorScheme.tertiary.withOpacity(0.5),
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: [
-                  BoxShadow(
-                    color: theme.colorScheme.tertiary.withOpacity(0.2),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
-                  )
-                ],
+                color: Colors.white.withOpacity(0.2),
+                shape: BoxShape.circle,
               ),
-              padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 20.0),
-              child: Row(
+              child: const Icon(Icons.draw, color: Colors.white, size: 28),
+            ),
+            const SizedBox(width: 16),
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.2),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(Icons.draw, color: Colors.white, size: 32),
+                  Text(
+                    'Scribble',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
                   ),
-                  const SizedBox(width: 20),
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          'Scribble',
-                          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white),
-                        ),
-                        SizedBox(height: 4),
-                        Text(
-                          'Take digital notes quickly.',
-                          style: TextStyle(fontSize: 13, color: Colors.white70),
-                        ),
-                      ],
-                    ),
+                  SizedBox(height: 4),
+                  Text(
+                    'Take digital notes quickly.',
+                    style: TextStyle(fontSize: 13, color: Colors.white70),
                   ),
-                  const Icon(Icons.arrow_forward_ios, color: Colors.white, size: 24),
                 ],
               ),
             ),
-          ),
+            const Icon(Icons.arrow_forward_ios, color: Colors.white, size: 20),
+          ],
         ),
-      ],
+      ),
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 560) {
+          return Column(
+            children: [
+              seriousCard,
+              const SizedBox(height: 12),
+              scribbleCard,
+            ],
+          );
+        }
+        return Row(
+          children: [
+            Expanded(child: seriousCard),
+            const SizedBox(width: 16),
+            Expanded(child: scribbleCard),
+          ],
+        );
+      },
     );
   }
 }

@@ -6,11 +6,11 @@ class Settings(BaseSettings):
     PROJECT_NAME: str = "Personal Learning OS - AI Gateway"
     VERSION: str = "1.0.0"
 
-    # API Keys
+    # API Keys (loaded from environment or apps/ai_server/.env; never hardcode)
     OPENAI_API_KEY: Optional[str] = None
     ANTHROPIC_API_KEY: Optional[str] = None
     GEMINI_API_KEY: Optional[str] = None
-    GROQ_API_KEY: Optional[str] = "gsk_u2ySbWNr9g0isPHlXIQ9WGdyb3FY7BCVUWL33s9lfijS3I5bDlZ"
+    GROQ_API_KEY: Optional[str] = None
 
     # Local AI Settings
     OLLAMA_BASE_URL: str = "http://localhost:11434"
