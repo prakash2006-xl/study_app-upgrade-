@@ -7,6 +7,8 @@ import '../api/ai_gateway_service.dart';
 import '../metadata/metadata_repository.dart';
 import '../rag/local_rag_engine.dart';
 import '../rag/rag_models.dart';
+import '../tutor/local_study_tutor.dart';
+import '../tutor/tutor_models.dart';
 import 'ai_gateway_models.dart';
 
 /// Common contract for all local and cloud AI inference providers.
@@ -25,15 +27,23 @@ typedef LocalModelRunner = Future<String> Function(StudyRequest request);
 class LocalModelProvider implements StudyAIProvider {
   final Database _db;
   final LocalRagEngine _ragEngine;
+  final LocalStudyTutor _studyTutor;
   LocalModelRunner? _runtimeRunner;
   String? _loadedModelId;
 
   LocalModelProvider({
     required Database db,
     required LocalRagEngine ragEngine,
+    LocalStudyTutor? studyTutor,
     LocalModelRunner? runtimeRunner,
   })  : _db = db,
         _ragEngine = ragEngine,
+        _studyTutor = studyTutor ??
+            LocalStudyTutor(
+              db: db,
+              ragEngine: ragEngine,
+              metadataRepository: ragEngine.metadataRepository,
+            ),
         _runtimeRunner = runtimeRunner;
 
   @override
@@ -77,6 +87,32 @@ class LocalModelProvider implements StudyAIProvider {
     }
 
     final caps = await capabilities();
+
+    if (_runtimeRunner == null && request.ragMode != RagAnswerMode.research) {
+      final explicitTutorMode = _mapTaskType(request.taskType);
+      final tutorResp = await _studyTutor.respond(
+        query: request.query,
+        explicitMode: explicitTutorMode,
+        ragMode: request.ragMode,
+        documentId: request.documentId,
+        topicId: request.topicId,
+      );
+      sw.stop();
+      return AIResponse(
+        requestId: request.requestId,
+        providerId: providerId,
+        modelId: caps.modelId,
+        text: tutorResp.answerText,
+        usedCloud: false,
+        escalationOffered: tutorResp.offerCloudEscalation,
+        promptTokens: (request.promptEnvelope.length / 4).ceil(),
+        completionTokens: (tutorResp.answerText.length / 4).ceil(),
+        latencyMs: sw.elapsedMilliseconds,
+        verifiedCitations: tutorResp.citations,
+        warnings: tutorResp.limitationNotice != null ? [tutorResp.limitationNotice!] : const [],
+      );
+    }
+
     final RagAnswerResult ragResult = await _ragEngine.answerQuestion(
       query: request.query,
       mode: request.ragMode,
@@ -117,6 +153,25 @@ class LocalModelProvider implements StudyAIProvider {
   Future<void> unload() async {
     _loadedModelId = null;
     _runtimeRunner = null;
+  }
+
+  TutorTaskMode? _mapTaskType(AiTaskType taskType) {
+    switch (taskType) {
+      case AiTaskType.summarize:
+        return TutorTaskMode.chapterSummary;
+      case AiTaskType.examAnswer:
+        return TutorTaskMode.mediumExamAnswer;
+      case AiTaskType.quiz:
+        return TutorTaskMode.quiz;
+      case AiTaskType.flashcards:
+        return TutorTaskMode.flashcards;
+      case AiTaskType.mathReasoning:
+        return TutorTaskMode.stepByStepMath;
+      case AiTaskType.explain:
+      case AiTaskType.qa:
+      case AiTaskType.research:
+        return null;
+    }
   }
 
   Future<Map<String, dynamic>?> _getActiveRegistryModel() async {

@@ -82,3 +82,45 @@ class RagModeBar extends StatelessWidget {
     );
   }
 }
+
+class TutorQuickPromptsBar extends StatelessWidget {
+  final void Function(String prompt, AiTaskType taskType) onPromptSelected;
+
+  const TutorQuickPromptsBar({
+    super.key,
+    required this.onPromptSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            ActionChip(
+              label: const Text('Summarize'),
+              onPressed: () => onPromptSelected('Summarize key concepts', AiTaskType.summarize),
+            ),
+            const SizedBox(width: 6),
+            ActionChip(
+              label: const Text('Exam Answer'),
+              onPressed: () => onPromptSelected('5-mark answer for main concept', AiTaskType.examAnswer),
+            ),
+            const SizedBox(width: 6),
+            ActionChip(
+              label: const Text('Flashcards'),
+              onPressed: () => onPromptSelected('Generate flashcards', AiTaskType.flashcards),
+            ),
+            const SizedBox(width: 6),
+            ActionChip(
+              label: const Text('Quiz'),
+              onPressed: () => onPromptSelected('Create a short practice quiz', AiTaskType.quiz),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

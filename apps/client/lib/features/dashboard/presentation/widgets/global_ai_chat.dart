@@ -46,7 +46,11 @@ class _GlobalAiChatState extends ConsumerState<GlobalAiChat> {
     super.dispose();
   }
 
-  Future<void> _sendMessage({bool grantCloudConsentOnce = false, String? retryQuery}) async {
+  Future<void> _sendMessage({
+    bool grantCloudConsentOnce = false,
+    String? retryQuery,
+    AiTaskType? explicitTaskType,
+  }) async {
     final query = retryQuery ?? _chatController.text.trim();
     if (query.isEmpty) return;
 
@@ -64,6 +68,8 @@ class _GlobalAiChatState extends ConsumerState<GlobalAiChat> {
     try {
       final gateway = await ref.read(studyAiGatewayProvider.future);
       final config = ref.read(aiGatewayConfigProvider);
+      final taskType = explicitTaskType ??
+          (_ragMode == RagAnswerMode.research ? AiTaskType.research : AiTaskType.qa);
       final aiResp = await gateway.executeStudyRequest(
         query: query,
         config: config,
@@ -71,9 +77,7 @@ class _GlobalAiChatState extends ConsumerState<GlobalAiChat> {
         complexity: _ragMode == RagAnswerMode.research
             ? TaskComplexity.high
             : TaskComplexity.low,
-        taskType: _ragMode == RagAnswerMode.research
-            ? AiTaskType.research
-            : AiTaskType.qa,
+        taskType: taskType,
         documentId: widget.documentId,
         overrideCloudConsentOnce: grantCloudConsentOnce,
       );
@@ -190,6 +194,10 @@ class _GlobalAiChatState extends ConsumerState<GlobalAiChat> {
                     (state) => state.copyWith(mode: nextMode),
                   );
             },
+          ),
+          TutorQuickPromptsBar(
+            onPromptSelected: (prompt, taskType) =>
+                _sendMessage(retryQuery: prompt, explicitTaskType: taskType),
           ),
           Expanded(
             child: ListView.builder(

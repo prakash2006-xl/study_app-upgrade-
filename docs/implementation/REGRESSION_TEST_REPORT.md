@@ -1,29 +1,29 @@
 # Regression & Baseline Test Report — Study Mastery
 
 **Date:** 2026-12-17  
-**Checkpoint Commit:** `4d8b228` + Phase 6 Verification Working Tree (`ModelCatalog`, `ModelDownloadManager`, `LocalRuntimeMemoryManager`, `ModelMarketplaceService`, `ModelManagerScreen`)  
+**Checkpoint Commit:** `31b079b` (Phase 6) + Phase 7 Working Tree (`LocalStudyTutor`, `MathReasoningHelper`, `TutorBenchmarkEvaluator`)  
 **Test Environment:** Fedora Linux 45 x86_64, Flutter `3.50.3`, Dart `3.14.3`, Temurin JDK `21.0.13.1+2-LTS`, AGP `9.1.1`, `sqflite_common_ffi 2.4.2+1`
 
 ---
 
-## 1. Summary of Executed Checks (Phase 6 Verification)
+## 1. Summary of Executed Checks (Phase 7 Verification)
 
 | Suite / Command | Scope | Result | Pass / Fail Count | Notes |
 |---|---|---|---|---|
-| `flutter test` (full suite) | All 9 test files including `model_marketplace_test.dart` | **PASSED** | **`36 / 36` passed (`0` failed)** | Includes `3/3` new Phase 6 suites (`00:10 +36: All tests passed!`) |
-| `flutter analyze --no-fatal-infos --no-fatal-warnings` | `apps/client/lib/` & `test/` | **PASSED (0 errors)** | `0` errors (`185` info/warning lints) | Verified after final Phase 6 edit |
-| `flutter build apk --debug` | Android debug APK build (`assembleDebug`) | **PASSED** | **Exit `0`** | Built `build/app/outputs/flutter-apk/app-debug.apk` (`40.7s`) |
+| `flutter test` (full suite) | All 10 test files including `local_tutor_test.dart` | **PASSED** | **`39 / 39` passed (`0` failed)** | Includes `3/3` new Phase 7 suites (`00:12 +39: All tests passed!`) |
+| `flutter analyze --no-fatal-infos --no-fatal-warnings` | `apps/client/lib/` & `test/` | **PASSED (0 errors)** | `0` errors (`184` info/warning lints) | Verified after final Phase 7 edit |
+| `flutter build apk --debug` | Android debug APK build (`assembleDebug`) | **PASSED** | **Exit `0`** | Built `build/app/outputs/flutter-apk/app-debug.apk` (`39.2s`) |
 
 ---
 
-## 2. Phase 6 Capabilities Verified in Tests
+## 2. Phase 7 Capabilities Verified in Tests
 
-- **2–4 GB Device Compatibility Gating:** Verified 2 GB devices reject 0.5B–1B local LLMs (while permitting lightweight embedding/OCR packs), 3 GB enforces `<= 768` context limits on Qwen 0.5B, and 4+ GB allows Gemma 3 1B activation.
-- **Corrupt Reject & Resumable Installs:** Verified SHA-256 mismatch rejects/deletes `.part` temp files before install, HTTP `Range` (`206 Partial Content`) resumes partial downloads, and smoke checks run before activation.
-- **Memory Management & Study Data Isolation:** Verified single-large-LLM residency, OS memory-pressure unloading (`didHaveMemoryPressure`), and full preservation of `documents` + study records when uninstalling models.
+- **Deterministic Step-by-Step Math Reasoning:** Linear equations (`2x + 5 = 15`), quadratics (`x^2 - 5x + 6 = 0`), polynomial power-rule derivatives (`3x^2 + 4x - 5`), percentages, arithmetic precedence, and honest limitation flagging for out-of-scope advanced calculus proofs (`exceedsLocalMathScope == true`).
+- **Offline Study Modes & Follow-Up Persistence:** Verified chapter summary, `2-mark`/`5-mark` exam answers preserving source terminology, flashcard & quiz drafting, student answer grading (`gradeStudentAnswer`), and SQLite `conversations`/`messages` follow-up resolution (`"make flashcards from that"`).
+- **Controlled 6-Category Educational Benchmark (`TutorBenchmarkEvaluator`):** Achieved `1.0` correctness rate, `1.0` citation accuracy rate, and `0.0` hallucination rate across factual, passage retrieval, math, comparison, short exam, and uncovered honesty cases.
 
 ---
 
 ## 3. Regressions Introduced
 
-- **None detected.** All 36 tests across all 9 test files pass, `flutter analyze` has 0 errors, and `app-debug.apk` compiles cleanly. Physical Android device LLM throughput/thermal benchmarks remain explicitly flagged in `AI_MODEL_BENCHMARKS.md`.
+- **None detected.** All 39 tests across all 10 test files pass, `flutter analyze` reports 0 errors, and `app-debug.apk` compiles cleanly.

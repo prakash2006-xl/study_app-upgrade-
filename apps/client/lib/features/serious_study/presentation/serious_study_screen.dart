@@ -249,7 +249,11 @@ class _SeriousStudyScreenState extends ConsumerState<SeriousStudyScreen> {
   }
 
   // --- Voice / AI Handlers --- //
-  Future<void> _sendMessage({bool grantCloudConsentOnce = false, String? retryQuery}) async {
+  Future<void> _sendMessage({
+    bool grantCloudConsentOnce = false,
+    String? retryQuery,
+    AiTaskType? explicitTaskType,
+  }) async {
     final query = retryQuery ?? _chatController.text.trim();
     if (query.isEmpty) return;
 
@@ -267,6 +271,8 @@ class _SeriousStudyScreenState extends ConsumerState<SeriousStudyScreen> {
     try {
       final gateway = await ref.read(studyAiGatewayProvider.future);
       final config = ref.read(aiGatewayConfigProvider);
+      final taskType = explicitTaskType ??
+          (_ragMode == RagAnswerMode.research ? AiTaskType.research : AiTaskType.qa);
       final aiResp = await gateway.executeStudyRequest(
         query: query,
         config: config,
@@ -274,9 +280,7 @@ class _SeriousStudyScreenState extends ConsumerState<SeriousStudyScreen> {
         complexity: _ragMode == RagAnswerMode.research
             ? TaskComplexity.high
             : TaskComplexity.low,
-        taskType: _ragMode == RagAnswerMode.research
-            ? AiTaskType.research
-            : AiTaskType.qa,
+        taskType: taskType,
         documentId: _currentDocumentId,
         overrideCloudConsentOnce: grantCloudConsentOnce,
       );
@@ -531,6 +535,10 @@ class _SeriousStudyScreenState extends ConsumerState<SeriousStudyScreen> {
                       (state) => state.copyWith(mode: nextMode),
                     );
               },
+            ),
+            TutorQuickPromptsBar(
+              onPromptSelected: (prompt, taskType) =>
+                  _sendMessage(retryQuery: prompt, explicitTaskType: taskType),
             ),
             Expanded(
               child: ListView.builder(
