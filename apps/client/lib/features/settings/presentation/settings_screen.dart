@@ -1,11 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-class SettingsScreen extends StatelessWidget {
+import '../../../core/ai/ai_gateway_models.dart';
+import '../../../core/ai/study_ai_gateway.dart';
+
+class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final aiConfig = ref.watch(aiGatewayConfigProvider);
+    final usageAsync = ref.watch(aiUsageSummaryProvider);
     return Scaffold(
       appBar: AppBar(
         title: const Text('Settings', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 24)),
@@ -53,6 +59,69 @@ class SettingsScreen extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           
+          _buildSectionHeader('Hybrid AI Gateway & Privacy'),
+          Card(
+            margin: const EdgeInsets.only(bottom: 8),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('AI Routing Mode', style: TextStyle(fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      ChoiceChip(
+                        label: const Text('Offline First'),
+                        selected: aiConfig.mode == HybridAiMode.offlineFirst,
+                        onSelected: (_) => ref.read(aiGatewayConfigProvider.notifier).update(
+                              (s) => s.copyWith(mode: HybridAiMode.offlineFirst),
+                            ),
+                      ),
+                      ChoiceChip(
+                        label: const Text('Balanced'),
+                        selected: aiConfig.mode == HybridAiMode.balanced,
+                        onSelected: (_) => ref.read(aiGatewayConfigProvider.notifier).update(
+                              (s) => s.copyWith(mode: HybridAiMode.balanced),
+                            ),
+                      ),
+                      ChoiceChip(
+                        label: const Text('Advanced'),
+                        selected: aiConfig.mode == HybridAiMode.advanced,
+                        onSelected: (_) => ref.read(aiGatewayConfigProvider.notifier).update(
+                              (s) => s.copyWith(mode: HybridAiMode.advanced),
+                            ),
+                      ),
+                    ],
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Allow Cloud Escalation'),
+                    subtitle: const Text(
+                      'Required before sending cloud-permitted study passages; disabled by default.',
+                      style: TextStyle(fontSize: 12),
+                    ),
+                    value: aiConfig.cloudConsentGranted,
+                    onChanged: (val) => ref.read(aiGatewayConfigProvider.notifier).update(
+                          (s) => s.copyWith(cloudConsentGranted: val),
+                        ),
+                  ),
+                  usageAsync.when(
+                    data: (usage) => Text(
+                      'Today Usage: ${usage.todayLocalRequests} local • ${usage.todayCloudRequests}/${aiConfig.dailyCloudRequestBudget} cloud (${usage.todayCloudTokens}/${aiConfig.dailyCloudTokenBudget} tokens)',
+                      style: const TextStyle(fontSize: 12, color: Colors.grey),
+                    ),
+                    loading: () => const Text('Loading usage stats...', style: TextStyle(fontSize: 12)),
+                    error: (_, _) => const SizedBox.shrink(),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
+
           _buildSectionHeader('App Settings'),
           _buildSettingsTile(Icons.dark_mode, 'Dark Mode', true),
           _buildSettingsTile(Icons.notifications, 'Notifications', true),

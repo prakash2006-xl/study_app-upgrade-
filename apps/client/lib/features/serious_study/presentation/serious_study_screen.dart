@@ -10,9 +10,10 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:path_provider/path_provider.dart';
 import 'dart:math';
 
+import '../../../core/ai/ai_gateway_models.dart';
+import '../../../core/ai/study_ai_gateway.dart';
 import '../../../core/api/ai_gateway_service.dart';
 import '../../../core/pdf/local_pdf_export_service.dart';
-import '../../../core/rag/local_rag_engine.dart';
 import '../../../core/rag/rag_mode_bar.dart';
 import '../../../core/rag/rag_models.dart';
 import '../application/annotation_provider.dart';
@@ -248,32 +249,41 @@ class _SeriousStudyScreenState extends ConsumerState<SeriousStudyScreen> {
   }
 
   // --- Voice / AI Handlers --- //
-  Future<void> _sendMessage() async {
-    final query = _chatController.text.trim();
+  Future<void> _sendMessage({bool grantCloudConsentOnce = false, String? retryQuery}) async {
+    final query = retryQuery ?? _chatController.text.trim();
     if (query.isEmpty) return;
 
     setState(() {
-      _messages.add({'sender': 'user', 'text': query});
+      if (retryQuery == null) {
+        _messages.add({'sender': 'user', 'text': query});
+      }
       _isTyping = true;
     });
-    _chatController.clear();
+    if (retryQuery == null) {
+      _chatController.clear();
+    }
 
     String response;
     try {
-      final ragEngine = await ref.read(localRagEngineProvider.future);
-      final ragResult = await ragEngine.answerQuestion(
+      final gateway = await ref.read(studyAiGatewayProvider.future);
+      final config = ref.read(aiGatewayConfigProvider);
+      final aiResp = await gateway.executeStudyRequest(
         query: query,
-        mode: _ragMode,
+        config: config,
+        ragMode: _ragMode,
+        complexity: _ragMode == RagAnswerMode.research
+            ? TaskComplexity.high
+            : TaskComplexity.low,
+        taskType: _ragMode == RagAnswerMode.research
+            ? AiTaskType.research
+            : AiTaskType.qa,
         documentId: _currentDocumentId,
-        allowExternalResearch: _ragMode == RagAnswerMode.research,
-        generator: _ragMode == RagAnswerMode.research
-            ? ({required query, required mode, required promptEnvelope, required context}) =>
-                _aiService.askDocument(_currentDocumentId, query)
-            : null,
+        overrideCloudConsentOnce: grantCloudConsentOnce,
       );
-      response = ragResult.formattedAnswer;
-    } catch (_) {
-      response = await _aiService.askDocument(_currentDocumentId, query);
+      ref.invalidate(aiUsageSummaryProvider);
+      response = aiResp.text;
+    } catch (e) {
+      response = 'Offline study gateway fallback error: $e';
     }
 
     if (mounted) {
@@ -515,6 +525,12 @@ class _SeriousStudyScreenState extends ConsumerState<SeriousStudyScreen> {
             RagModeBar(
               selectedMode: _ragMode,
               onModeChanged: (mode) => setState(() => _ragMode = mode),
+              aiMode: ref.watch(aiGatewayConfigProvider).mode,
+              onAiModeChanged: (nextMode) {
+                ref.read(aiGatewayConfigProvider.notifier).update(
+                      (state) => state.copyWith(mode: nextMode),
+                    );
+              },
             ),
             Expanded(
               child: ListView.builder(

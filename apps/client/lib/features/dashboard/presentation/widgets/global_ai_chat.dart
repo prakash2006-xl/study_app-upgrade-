@@ -4,8 +4,9 @@ import 'package:record/record.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../../../core/ai/ai_gateway_models.dart';
+import '../../../../core/ai/study_ai_gateway.dart';
 import '../../../../core/api/ai_gateway_service.dart';
-import '../../../../core/rag/local_rag_engine.dart';
 import '../../../../core/rag/rag_mode_bar.dart';
 import '../../../../core/rag/rag_models.dart';
 
@@ -45,36 +46,52 @@ class _GlobalAiChatState extends ConsumerState<GlobalAiChat> {
     super.dispose();
   }
 
-  Future<void> _sendMessage() async {
-    final query = _chatController.text.trim();
+  Future<void> _sendMessage({bool grantCloudConsentOnce = false, String? retryQuery}) async {
+    final query = retryQuery ?? _chatController.text.trim();
     if (query.isEmpty) return;
 
     setState(() {
-      _messages.add({'sender': 'user', 'text': query});
+      if (retryQuery == null) {
+        _messages.add({'sender': 'user', 'text': query});
+      }
       _isTyping = true;
     });
-    _chatController.clear();
+    if (retryQuery == null) {
+      _chatController.clear();
+    }
 
     String response;
     try {
-      final ragEngine = await ref.read(localRagEngineProvider.future);
-      final ragResult = await ragEngine.answerQuestion(
+      final gateway = await ref.read(studyAiGatewayProvider.future);
+      final config = ref.read(aiGatewayConfigProvider);
+      final aiResp = await gateway.executeStudyRequest(
         query: query,
-        mode: _ragMode,
+        config: config,
+        ragMode: _ragMode,
+        complexity: _ragMode == RagAnswerMode.research
+            ? TaskComplexity.high
+            : TaskComplexity.low,
+        taskType: _ragMode == RagAnswerMode.research
+            ? AiTaskType.research
+            : AiTaskType.qa,
         documentId: widget.documentId,
-        allowExternalResearch: _ragMode == RagAnswerMode.research && widget.documentId != null,
-        generator: (_ragMode == RagAnswerMode.research && widget.documentId != null)
-            ? ({required query, required mode, required promptEnvelope, required context}) =>
-                _aiService.askDocument(widget.documentId!, query)
-            : null,
+        overrideCloudConsentOnce: grantCloudConsentOnce,
       );
-      response = ragResult.formattedAnswer;
-    } catch (e) {
-      if (widget.documentId != null) {
-        response = await _aiService.askDocument(widget.documentId!, query);
-      } else {
-        response = 'Offline study search encountered an error: $e';
+      ref.invalidate(aiUsageSummaryProvider);
+      response = aiResp.text;
+      if (aiResp.requiresCloudConsent && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('Cloud escalation needs permission before transmitting context.'),
+            action: SnackBarAction(
+              label: 'Allow Once',
+              onPressed: () => _sendMessage(grantCloudConsentOnce: true, retryQuery: query),
+            ),
+          ),
+        );
       }
+    } catch (e) {
+      response = 'Study AI Gateway encountered an error: $e';
     }
 
     if (mounted) {
@@ -167,6 +184,12 @@ class _GlobalAiChatState extends ConsumerState<GlobalAiChat> {
           RagModeBar(
             selectedMode: _ragMode,
             onModeChanged: (mode) => setState(() => _ragMode = mode),
+            aiMode: ref.watch(aiGatewayConfigProvider).mode,
+            onAiModeChanged: (nextMode) {
+              ref.read(aiGatewayConfigProvider.notifier).update(
+                    (state) => state.copyWith(mode: nextMode),
+                  );
+            },
           ),
           Expanded(
             child: ListView.builder(

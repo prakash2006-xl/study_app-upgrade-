@@ -1,7 +1,7 @@
 # Preservation Baseline — Study Mastery
 
 **Updated:** 2026-12-17  
-**Execution Status:** Phase 4 Complete Local RAG & Knowledge Retrieval Engine (`VERIFIED`, ready for Phase 5 upon approval)
+**Execution Status:** Phase 5 Hybrid AI Gateway & Model Router (`VERIFIED`, ready for Phase 6 upon approval)
 
 ---
 
@@ -9,11 +9,11 @@
 
 - **Repository Path:** `/home/prakash/main/studyapp`
 - **Branch:** `main` tracking `origin` (`https://github.com/prakash2006-xl/study_app-upgrade-.git`)
-- **Rollback Checkpoints:** `0b16a19` (Phase 0), `404394a` (Phase 1), `d12d17b` (Phase 2), `162a872` (Phase 3)
-- **Phase 4 Changes (Ready to Commit Upon Verification):**
-  - Local RAG & Retrieval Engine (`lib/core/rag/*`): `rag_models.dart`, `prompt_injection_guard.dart`, `hybrid_retriever.dart`, `local_rag_engine.dart`, `rag_mode_bar.dart`
-  - AI Chat Integration: `global_ai_chat.dart` (replaces non-doc stub with offline/hybrid Local RAG + mode chips), `serious_study_screen.dart` (wires PDF AI drawer to Local RAG + `RagModeBar`)
-  - Phase 4 verification suite (`test/rag_engine_test.dart`)
+- **Rollback Checkpoints:** `0b16a19` (Phase 0), `404394a` (Phase 1), `d12d17b` (Phase 2), `162a872` (Phase 3), `c647f98` (Phase 4)
+- **Phase 5 Changes (Ready to Commit Upon Verification):**
+  - Hybrid AI Gateway & Router (`lib/core/ai/*`): `ai_gateway_models.dart`, `study_ai_provider.dart`, `usage_manager.dart`, `model_router.dart`, `study_ai_gateway.dart`
+  - UI & Settings Integration: `rag_mode_bar.dart`, `global_ai_chat.dart`, `serious_study_screen.dart`, `settings_screen.dart`
+  - Phase 5 verification suite (`test/ai_gateway_test.dart`)
 
 ---
 
@@ -30,11 +30,11 @@
 
 ---
 
-## 3. Verified Phase 4 Build & Test Results
+## 3. Verified Phase 5 Build & Test Results
 
-- **`flutter analyze --no-fatal-infos --no-fatal-warnings`:** Exit `0` (`0` errors; `175` info/warning lints).
-- **`flutter test` (Full Suite):** **`31 / 31` passed (`0` failures)** across `upgrades_test.dart` (`8/8`), `database_migration_test.dart` (`1/1`), `family_insights_test.dart` (`13/13`), `widget_test.dart` (`1/1`), `metadata_manifest_test.dart` (`2/2`), `document_ingestion_test.dart` (`3/3`), and `rag_engine_test.dart` (`3/3`).
-- **`flutter build apk --debug`:** Exit `0` -> `apps/client/build/app/outputs/flutter-apk/app-debug.apk` (`42.3s`).
+- **`flutter analyze --no-fatal-infos --no-fatal-warnings`:** Exit `0` (`0` errors; `181` info/warning lints).
+- **`flutter test` (Full Suite):** **`33 / 33` passed (`0` failures)** across all 8 test files (`upgrades_test.dart`, `database_migration_test.dart`, `family_insights_test.dart`, `widget_test.dart`, `metadata_manifest_test.dart`, `document_ingestion_test.dart`, `rag_engine_test.dart`, `ai_gateway_test.dart`).
+- **`flutter build apk --debug`:** Exit `0` -> `apps/client/build/app/outputs/flutter-apk/app-debug.apk` (`29.9s`).
 
 ---
 
