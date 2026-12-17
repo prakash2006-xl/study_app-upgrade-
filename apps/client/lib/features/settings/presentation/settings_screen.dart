@@ -120,6 +120,16 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ),
           ),
+          Card(
+            margin: const EdgeInsets.only(bottom: 8),
+            child: ListTile(
+              leading: const Icon(Icons.memory_rounded, color: Colors.tealAccent),
+              title: const Text('Local Models & Benchmark Centre', style: TextStyle(fontWeight: FontWeight.w500)),
+              subtitle: const Text('Browse offline models, check 2–4 GB RAM fit, and verify downloads', style: TextStyle(fontSize: 12)),
+              trailing: const Icon(Icons.chevron_right, color: Colors.grey),
+              onTap: () => context.push('/models'),
+            ),
+          ),
           const SizedBox(height: 24),
 
           _buildSectionHeader('App Settings'),

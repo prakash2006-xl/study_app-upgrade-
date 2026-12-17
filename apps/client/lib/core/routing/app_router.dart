@@ -14,6 +14,7 @@ import '../../features/alarms/presentation/alarms_screen.dart';
 import '../../features/focus/presentation/focus_screen.dart';
 import '../../features/analytics/presentation/analytics_screen.dart';
 import '../../features/music/presentation/music_screen.dart';
+import '../../features/models/presentation/model_manager_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/family_insights/presentation/family_insights_screen.dart';
 
@@ -74,6 +75,10 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/scribble',
         builder: (context, state) => const ScribbleScreen(),
+      ),
+      GoRoute(
+        path: '/models',
+        builder: (context, state) => const ModelManagerScreen(),
       ),
     ],
   );

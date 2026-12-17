@@ -192,6 +192,20 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.example.personal_learning_os_client/device_runtime").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "getDeviceMemoryMb" -> {
+                    val am = context.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+                    val memInfo = android.app.ActivityManager.MemoryInfo()
+                    am.getMemoryInfo(memInfo)
+                    val totalMb = (memInfo.totalMem / (1024L * 1024L)).toInt()
+                    val availMb = (memInfo.availMem / (1024L * 1024L)).toInt()
+                    result.success(mapOf("totalRamMb" to totalMb, "availableRamMb" to availMb))
+                }
+                else -> result.notImplemented()
+            }
+        }
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {

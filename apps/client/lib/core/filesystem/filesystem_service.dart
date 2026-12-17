@@ -15,6 +15,8 @@ class FilesystemService {
   static String? exportsPath;
   static String? backupsPath;
   static String? manifestPath;
+  static String? modelsPath;
+  static String? modelsTempPath;
 
   static Future<void> initialize() async {
     if (kIsWeb) return; // Web does not support dart:io Directory or path_provider
@@ -29,6 +31,8 @@ class FilesystemService {
     exportsPath = p.join(basePath, 'Exports');
     backupsPath = p.join(basePath, 'Backups');
     manifestPath = p.join(basePath, 'manifest.json');
+    modelsPath = p.join(basePath, 'Models');
+    modelsTempPath = p.join(modelsPath!, '.tmp');
 
     await _ensureDirectory(basePath);
     await _ensureDirectory(originalPdfsPath!);
@@ -37,6 +41,8 @@ class FilesystemService {
     await _ensureDirectory(voiceNotesPath!);
     await _ensureDirectory(exportsPath!);
     await _ensureDirectory(backupsPath!);
+    await _ensureDirectory(modelsPath!);
+    await _ensureDirectory(modelsTempPath!);
   }
 
   /// Copies an imported file into app-managed private storage so originals are
