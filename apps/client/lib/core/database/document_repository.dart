@@ -137,6 +137,17 @@ class DocumentRepository {
     });
   }
 
+  Future<Folder?> getFolderById(String id) async {
+    final List<Map<String, dynamic>> maps = await _db.query(
+      'folders',
+      where: 'id = ?',
+      whereArgs: [id],
+      limit: 1,
+    );
+    if (maps.isEmpty) return null;
+    return Folder.fromMap(maps.first);
+  }
+
   Future<void> deleteFolder(String folderId) async {
     await _db.delete('folders', where: 'id = ?', whereArgs: [folderId]);
   }

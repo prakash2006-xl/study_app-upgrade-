@@ -185,5 +185,19 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SafFolderImportHelper.CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "pickAndCopyFolderTree" -> SafFolderImportHelper.launchFolderPicker(this, result)
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (SafFolderImportHelper.handleActivityResult(this, requestCode, resultCode, data)) {
+            return
+        }
+        super.onActivityResult(requestCode, resultCode, data)
     }
 }

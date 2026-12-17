@@ -1,9 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:ui' as ui;
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:path/path.dart' as p;
 import 'package:syncfusion_flutter_pdf/pdf.dart';
+import '../filesystem/filesystem_service.dart';
 
 class LocalPdfExportService {
   /// Converts an ARGB int color to PdfColor
@@ -49,9 +50,14 @@ class LocalPdfExportService {
         final points = _parsePoints(geometryStr);
         if (points.isEmpty) continue;
 
-        final int colorValue = geom['color'] ?? Colors.black.value;
+        final int colorValue = geom['color'] ?? Colors.black.toARGB32();
         final double size = (geom['size'] ?? 2.0).toDouble();
         final int toolIdx = geom['tool'] ?? 0;
+        final bool isFilled = geom['filled'] == true;
+        final String? brushName = geom['brush'] as String?;
+
+        // Skip eraser strokes during PDF burn
+        if (toolIdx == 2 || brushName == 'eraser') continue;
         
         final pdfColor = _colorFromInt(colorValue);
         final opacity = Color(colorValue).opacity;
@@ -95,7 +101,7 @@ class LocalPdfExportService {
             final p1 = scaledPoints.first;
             final p2 = scaledPoints.last;
             final rect = Rect.fromLTRB(p1.dx, p1.dy, p2.dx, p2.dy);
-            graphics.drawRectangle(pen: pen, bounds: rect);
+            graphics.drawRectangle(pen: isFilled ? null : pen, brush: isFilled ? brush : null, bounds: rect);
           }
         } else if (toolIdx == 6) {
           // Circle
@@ -103,7 +109,7 @@ class LocalPdfExportService {
             final p1 = scaledPoints.first;
             final p2 = scaledPoints.last;
             final rect = Rect.fromLTRB(p1.dx, p1.dy, p2.dx, p2.dy);
-            graphics.drawEllipse(rect, pen: pen);
+            graphics.drawEllipse(rect, pen: isFilled ? null : pen, brush: isFilled ? brush : null);
           }
         } else if (toolIdx == 7) {
           // Line
@@ -165,10 +171,21 @@ class LocalPdfExportService {
         }
       }
 
-      // Save and overwrite the original document
+      // Save safely to Exports/ without overwriting the immutable original PDF
       final List<int> updatedBytes = await document.save();
       document.dispose();
-      file.writeAsBytesSync(updatedBytes);
+
+      final exportDirPath = FilesystemService.exportsPath ?? p.dirname(pdfPath);
+      final exportDir = Directory(exportDirPath);
+      if (!await exportDir.exists()) {
+        await exportDir.create(recursive: true);
+      }
+      final baseName = p.basenameWithoutExtension(pdfPath);
+      final outPath = p.join(
+        exportDirPath,
+        '${baseName}_annotated_${DateTime.now().millisecondsSinceEpoch}.pdf',
+      );
+      await File(outPath).writeAsBytes(updatedBytes);
       return true;
     } catch (e) {
       debugPrint('Error burning PDF locally: $e');

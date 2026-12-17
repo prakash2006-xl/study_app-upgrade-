@@ -14,6 +14,8 @@ import '../../../core/api/ai_gateway_service.dart';
 import '../../../core/pdf/local_pdf_export_service.dart';
 import '../application/annotation_provider.dart';
 import '../../../core/database/annotation_repository.dart';
+import '../../../shared/drawing/color_mixer_sheet.dart';
+import '../../../shared/drawing/study_brush.dart';
 
 enum DrawingTool { pen, highlighter, eraser, sticky_note, bookmark, rectangle, circle, line, arrow, triangle, star }
 
@@ -22,27 +24,48 @@ class Stroke {
   final Color color;
   final double size;
   final DrawingTool tool;
+  final BrushKind brushKind;
+  final bool isFilled;
 
-  Stroke({required this.points, required this.color, required this.size, required this.tool});
+  Stroke({
+    required this.points,
+    required this.color,
+    required this.size,
+    required this.tool,
+    BrushKind? brushKind,
+    this.isFilled = false,
+  }) : brushKind = brushKind ??
+            (tool == DrawingTool.highlighter
+                ? BrushKind.highlighter
+                : (tool == DrawingTool.eraser ? BrushKind.eraser : BrushKind.fountainPen));
 
   String toJsonStr() {
     return jsonEncode({
       'points': points.map((p) => {'x': p.x, 'y': p.y}).toList(),
-      'color': color.value,
+      'color': color.toARGB32(),
       'size': size,
       'tool': tool.index,
+      'brush': brushKind.name,
+      'filled': isFilled,
     });
   }
 
   static Stroke fromJsonStr(String jsonStr) {
     final map = jsonDecode(jsonStr);
     final pointsList = map['points'] as List;
-    final points = pointsList.map((p) => PointVector(p['x'] as double, p['y'] as double)).toList();
+    final points = pointsList
+        .map((p) => PointVector((p['x'] as num).toDouble(), (p['y'] as num).toDouble()))
+        .toList();
+    final toolIndex = (map['tool'] as num).toInt().clamp(0, DrawingTool.values.length - 1);
+    final tool = DrawingTool.values[toolIndex];
+    final parsedBrush = brushKindFromName(map['brush'] as String?);
     return Stroke(
       points: points,
-      color: Color(map['color'] as int),
-      size: map['size'] as double,
-      tool: DrawingTool.values[map['tool'] as int],
+      color: Color((map['color'] as num).toInt()),
+      size: (map['size'] as num).toDouble(),
+      tool: tool,
+      brushKind: parsedBrush,
+      isFilled: map['filled'] == true,
     );
   }
 }
@@ -77,10 +100,13 @@ class _SeriousStudyScreenState extends ConsumerState<SeriousStudyScreen> {
   bool _isDrawingMode = false;
   bool _showBrushSettings = false;
   DrawingTool _currentTool = DrawingTool.pen;
+  BrushKind _currentBrushKind = BrushKind.fountainPen;
+  bool _fillShape = false;
   Stroke? _currentStroke;
   Color _currentColor = Colors.black;
   double _currentSize = 4.0;
   double _currentOpacity = 1.0;
+  final List<Color> _customSwatches = [];
 
   int _currentPage = 1;
 
@@ -117,11 +143,21 @@ class _SeriousStudyScreenState extends ConsumerState<SeriousStudyScreen> {
 
     setState(() {
       _showBrushSettings = false; // Hide settings when drawing starts
+      final effectiveBrush = _currentTool == DrawingTool.eraser
+          ? BrushKind.eraser
+          : (_currentTool == DrawingTool.highlighter
+              ? BrushKind.highlighter
+              : _currentBrushKind);
+      final alpha = _currentTool == DrawingTool.highlighter
+          ? min(_currentOpacity, 0.45)
+          : _currentOpacity;
       _currentStroke = Stroke(
         points: [PointVector(details.localPosition.dx, details.localPosition.dy)],
-        color: _currentTool == DrawingTool.highlighter ? _currentColor.withOpacity(0.4) : _currentColor.withOpacity(_currentOpacity),
+        color: _currentColor.withValues(alpha: alpha),
         size: _currentSize,
         tool: _currentTool,
+        brushKind: effectiveBrush,
+        isFilled: _fillShape,
       );
     });
   }
@@ -148,7 +184,7 @@ class _SeriousStudyScreenState extends ConsumerState<SeriousStudyScreen> {
       _currentStroke = null;
     });
 
-    if (finalStroke.points.length > 1 || finalStroke.tool == DrawingTool.pen || finalStroke.tool == DrawingTool.highlighter) {
+    if (finalStroke.points.length > 1 || finalStroke.tool == DrawingTool.pen || finalStroke.tool == DrawingTool.highlighter || finalStroke.tool == DrawingTool.eraser) {
       ref.read(annotationNotifierProvider(_currentDocumentId).notifier).addAnnotation(
         page: page,
         type: finalStroke.tool == DrawingTool.highlighter ? 'highlighter' : 'pen',
@@ -315,7 +351,7 @@ class _SeriousStudyScreenState extends ConsumerState<SeriousStudyScreen> {
     if (!mounted) return;
     if (success) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Annotations burned to PDF successfully (100% Offline)!')),
+        const SnackBar(content: Text('Exported annotated PDF safely to LearningOS_Data/Exports!')),
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -599,12 +635,20 @@ class _SeriousStudyScreenState extends ConsumerState<SeriousStudyScreen> {
                 _buildToolButton(DrawingTool.line, Icons.horizontal_rule),
                 _buildToolButton(DrawingTool.arrow, Icons.arrow_outward),
                 Container(width: 1, height: 24, color: Colors.grey.withOpacity(0.5), margin: const EdgeInsets.symmetric(horizontal: 4)),
+                for (final color in _customSwatches.take(4)) _buildColorButton(color),
                 _buildColorButton(Colors.black),
                 _buildColorButton(Colors.redAccent),
+                _buildColorButton(Colors.orangeAccent),
                 _buildColorButton(Colors.blueAccent),
                 _buildColorButton(Colors.greenAccent),
+                _buildColorButton(Colors.purpleAccent),
                 _buildColorButton(Colors.yellow),
                 _buildColorButton(Colors.white),
+                IconButton(
+                  icon: const Icon(Icons.palette_outlined, size: 22),
+                  tooltip: 'More Colors & Color Mixer',
+                  onPressed: _openColorMixer,
+                ),
               ],
             ),
           ),
@@ -613,57 +657,128 @@ class _SeriousStudyScreenState extends ConsumerState<SeriousStudyScreen> {
     );
   }
 
+  Future<void> _openColorMixer() async {
+    final picked = await showColorMixerDialog(
+      context: context,
+      initialColor: _currentColor.withValues(alpha: _currentOpacity),
+      customSwatches: _customSwatches,
+      onSaveCustomSwatch: (color) {
+        final opaque = color.withValues(alpha: 1.0);
+        if (!_customSwatches.any((c) => c.toARGB32() == opaque.toARGB32())) {
+          setState(() => _customSwatches.insert(0, opaque));
+        }
+      },
+    );
+    if (picked != null && mounted) {
+      setState(() {
+        _currentColor = picked.withValues(alpha: 1.0);
+        _currentOpacity = picked.a.clamp(0.05, 1.0);
+        if (_currentTool == DrawingTool.eraser) {
+          _currentTool = DrawingTool.pen;
+        }
+      });
+    }
+  }
+
   Widget _buildBrushSettingsPanel() {
     return ClipRRect(
       borderRadius: BorderRadius.circular(24),
       child: BackdropFilter(
         filter: ui.ImageFilter.blur(sigmaX: 15, sigmaY: 15),
         child: Container(
-          width: 300,
-          padding: const EdgeInsets.all(16),
+          width: 360,
+          constraints: const BoxConstraints(maxHeight: 300),
+          padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surface.withOpacity(0.7),
+            color: Theme.of(context).colorScheme.surface.withOpacity(0.82),
             borderRadius: BorderRadius.circular(24),
             border: Border.all(color: Colors.white.withOpacity(0.2)),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  const Icon(Icons.line_weight, size: 20),
-                  const SizedBox(width: 8),
-                  Text('${_currentTool.name.toUpperCase()} Size'),
-                  Expanded(
-                    child: Slider(
-                      value: _currentSize,
-                      min: 1.0,
-                      max: 30.0,
-                      divisions: 29,
-                      label: _currentSize.round().toString(),
-                      onChanged: (val) => setState(() => _currentSize = val),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Brushes & Coloring Tools', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: kBrushCatalog.map((meta) {
+                    final isSelected = (_currentTool == DrawingTool.eraser && meta.kind == BrushKind.eraser) ||
+                        (_currentTool == DrawingTool.highlighter && meta.kind == BrushKind.highlighter) ||
+                        (_currentTool == DrawingTool.pen && _currentBrushKind == meta.kind);
+                    return ChoiceChip(
+                      avatar: Icon(meta.icon, size: 14),
+                      label: Text(meta.label, style: const TextStyle(fontSize: 11)),
+                      selected: isSelected,
+                      onSelected: (_) => setState(() {
+                        if (meta.kind == BrushKind.eraser) {
+                          _currentTool = DrawingTool.eraser;
+                        } else if (meta.kind == BrushKind.highlighter) {
+                          _currentTool = DrawingTool.highlighter;
+                        } else {
+                          _currentTool = DrawingTool.pen;
+                          _currentBrushKind = meta.kind;
+                        }
+                        _currentSize = meta.defaultSize;
+                        _currentOpacity = meta.defaultOpacity;
+                      }),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    const Icon(Icons.line_weight, size: 18),
+                    const SizedBox(width: 8),
+                    Text('Size (${_currentSize.round()})', style: const TextStyle(fontSize: 12)),
+                    Expanded(
+                      child: Slider(
+                        value: _currentSize.clamp(1.0, 50.0),
+                        min: 1.0,
+                        max: 50.0,
+                        divisions: 49,
+                        label: _currentSize.round().toString(),
+                        onChanged: (val) => setState(() => _currentSize = val),
+                      ),
                     ),
-                  ),
-                ],
-              ),
-              Row(
-                children: [
-                  const Icon(Icons.opacity, size: 20),
-                  const SizedBox(width: 8),
-                  const Text('Opacity'),
-                  Expanded(
-                    child: Slider(
-                      value: _currentOpacity,
-                      min: 0.1,
-                      max: 1.0,
-                      divisions: 9,
-                      label: '${(_currentOpacity * 100).round()}%',
-                      onChanged: (val) => setState(() => _currentOpacity = val),
+                  ],
+                ),
+                Row(
+                  children: [
+                    const Icon(Icons.opacity, size: 18),
+                    const SizedBox(width: 8),
+                    Text('Opacity (${(_currentOpacity * 100).round()}%)', style: const TextStyle(fontSize: 12)),
+                    Expanded(
+                      child: Slider(
+                        value: _currentOpacity.clamp(0.05, 1.0),
+                        min: 0.05,
+                        max: 1.0,
+                        divisions: 19,
+                        label: '${(_currentOpacity * 100).round()}%',
+                        onChanged: (val) => setState(() => _currentOpacity = val),
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    FilterChip(
+                      label: const Text('Fill Shapes', style: TextStyle(fontSize: 11)),
+                      selected: _fillShape,
+                      onSelected: (val) => setState(() => _fillShape = val),
+                    ),
+                    TextButton.icon(
+                      onPressed: _openColorMixer,
+                      icon: const Icon(Icons.colorize, size: 16),
+                      label: const Text('Color Mixer'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -779,83 +894,41 @@ class ScribblePainter extends CustomPainter {
       allStrokes.add(currentStroke!);
     }
 
+    canvas.saveLayer(Offset.zero & size, Paint());
     for (var stroke in allStrokes) {
       if (stroke.points.isEmpty) continue;
-      
+
+      if (stroke.tool == DrawingTool.pen || stroke.tool == DrawingTool.eraser || stroke.tool == DrawingTool.highlighter) {
+        paintFreehandBrushStroke(
+          canvas: canvas,
+          points: stroke.points,
+          color: stroke.color,
+          size: stroke.size,
+          brushKind: stroke.brushKind,
+        );
+        continue;
+      }
+
       final paint = Paint()
-        ..color = stroke.tool == DrawingTool.eraser ? Colors.transparent : stroke.color
+        ..color = stroke.color
         ..strokeWidth = stroke.size
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round
-        ..style = stroke.tool == DrawingTool.pen || stroke.tool == DrawingTool.eraser || stroke.tool == DrawingTool.highlighter
-            ? PaintingStyle.fill 
-            : PaintingStyle.stroke;
-            
-      if (stroke.tool == DrawingTool.eraser) {
-        paint.blendMode = BlendMode.clear;
-        paint.style = PaintingStyle.stroke;
-      }
+        ..style = stroke.isFilled ? PaintingStyle.fill : PaintingStyle.stroke;
 
       final start = Offset(stroke.points.first.x, stroke.points.first.y);
       final end = Offset(stroke.points.last.x, stroke.points.last.y);
 
-      if (stroke.tool == DrawingTool.pen || stroke.tool == DrawingTool.eraser || stroke.tool == DrawingTool.highlighter) {
-        if (stroke.points.length == 1) {
-          canvas.drawCircle(start, stroke.size / 2, paint);
-        } else {
-          final path = Path();
-          
-          // Majestic brush physics logic:
-          // Pen gets dynamic thinning, Highlighter is a static thick marker.
-          final StrokeOptions options;
-          if (stroke.tool == DrawingTool.pen) {
-            options = StrokeOptions(
-              size: stroke.size, 
-              thinning: 0.6, // Tapers nicely based on velocity
-              smoothing: 0.8, // Super smooth curves
-              streamline: 0.7, 
-              simulatePressure: true,
-            );
-          } else if (stroke.tool == DrawingTool.eraser) {
-             options = StrokeOptions(
-              size: stroke.size * 2, 
-              thinning: 0,
-              smoothing: 0.5,
-              streamline: 0.5,
-              simulatePressure: false,
-            );
-          } else {
-            // Highlighter
-            options = StrokeOptions(
-              size: stroke.size, 
-              thinning: -0.1, // Slightly wider at edges
-              smoothing: 0.5, 
-              streamline: 0.5, 
-              simulatePressure: false,
-            );
-          }
-
-          final outlinePoints = getStroke(stroke.points, options: options);
-          
-          if (outlinePoints.isNotEmpty) {
-            path.moveTo(outlinePoints.first.dx, outlinePoints.first.dy);
-            for (var i = 1; i < outlinePoints.length; i++) {
-              path.lineTo(outlinePoints[i].dx, outlinePoints[i].dy);
-            }
-            path.close();
-            canvas.drawPath(path, paint..style = PaintingStyle.fill);
-          }
-        }
-      } else if (stroke.tool == DrawingTool.rectangle) {
+      if (stroke.tool == DrawingTool.rectangle) {
         canvas.drawRect(Rect.fromPoints(start, end), paint);
       } else if (stroke.tool == DrawingTool.circle) {
         final radius = (start - end).distance / 2;
         final center = Offset((start.dx + end.dx) / 2, (start.dy + end.dy) / 2);
         canvas.drawCircle(center, radius, paint);
       } else if (stroke.tool == DrawingTool.line) {
-        canvas.drawLine(start, end, paint);
+        canvas.drawLine(start, end, paint..style = PaintingStyle.stroke);
       } else if (stroke.tool == DrawingTool.arrow) {
-        canvas.drawLine(start, end, paint);
+        canvas.drawLine(start, end, paint..style = PaintingStyle.stroke);
         const arrowLength = 20.0;
         const arrowAngle = 0.5;
         final angle = (end - start).direction;
@@ -867,9 +940,9 @@ class ScribblePainter extends CustomPainter {
         canvas.drawPath(path, paint);
       } else if (stroke.tool == DrawingTool.triangle) {
         final path = Path()
-          ..moveTo((start.dx + end.dx) / 2, start.dy) // Top center
-          ..lineTo(end.dx, end.dy) // Bottom right
-          ..lineTo(start.dx, end.dy) // Bottom left
+          ..moveTo((start.dx + end.dx) / 2, start.dy)
+          ..lineTo(end.dx, end.dy)
+          ..lineTo(start.dx, end.dy)
           ..close();
         canvas.drawPath(path, paint);
       } else if (stroke.tool == DrawingTool.star) {
@@ -880,13 +953,17 @@ class ScribblePainter extends CustomPainter {
           final angle = -pi / 2 + (i * pi / 5);
           final r = i.isEven ? radius : radius / 2;
           final p = Offset(center.dx + r * cos(angle), center.dy + r * sin(angle));
-          if (i == 0) path.moveTo(p.dx, p.dy);
-          else path.lineTo(p.dx, p.dy);
+          if (i == 0) {
+            path.moveTo(p.dx, p.dy);
+          } else {
+            path.lineTo(p.dx, p.dy);
+          }
         }
         path.close();
         canvas.drawPath(path, paint);
       }
     }
+    canvas.restore();
   }
 
   @override
